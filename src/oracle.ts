@@ -1,5 +1,5 @@
 import type { AlignmentVerdict, Event, RejectionRecord } from './types.js';
-import { searchContainer } from './supermemory.js';
+import { safeTag, searchContainer } from './supermemory.js';
 import { tagConstraints } from './normalizer.js';
 import { judge } from './judge.js';
 
@@ -37,10 +37,20 @@ export async function getVibeCheck(
   const issueText = await fetchIssueText(repo, ref);
 
   // Precedent retrieval via Supermemory semantic search (no custom embeddings).
-  const [rejMemories, opMemories] = await Promise.all([
-    searchContainer(`repo:${repo}`, `${issueText}\n${proposal}`, 8).catch(() => []),
-    searchContainer(`user:${repo.split('/')[0]}`, proposal, 5).catch(() => []),
-  ]);
+  // One container per repo, written and read with the SAME safeTag. Rejections
+  // and opinions are discriminated by metadata.kind, never by separate tags.
+  const tag = safeTag('repo', repo);
+  const memories = await searchContainer(tag, `${issueText}\n${proposal}`, 12).catch(() => []);
+  const kindOf = (m: (typeof memories)[number]) =>
+    m.metadata?.kind ?? (m.metadata?.constraintTags ? 'rejection' : 'opinion');
+  const rejMemories = memories.filter((m) => kindOf(m) === 'rejection');
+  const opMemories = memories.filter((m) => kindOf(m) === 'opinion').slice(0, 5);
+
+  // Diagnostics on stderr: stdout must stay clean for MCP protocol / JSON output.
+  console.error(`[oracle] evidence: ${rejMemories.length} rejection(s), ${opMemories.length} opinion(s) in ${tag}`);
+  if (memories.length === 0) {
+    console.error(`[oracle] no stored memory for ${tag} - ingest first: npx tsx src/cli.ts ingest --github ${repo}`);
+  }
 
   const precedents: RejectionRecord[] = rejMemories.map((m) => ({
     timestamp: m.metadata?.timestamp ?? '',

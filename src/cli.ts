@@ -7,7 +7,7 @@ import {
   fromJsonFile,
   isOpinion,
 } from './normalizer.js';
-import { addMemory } from './supermemory.js';
+import { addMemory, safeTag } from './supermemory.js';
 import { runAudit } from './auditor.js';
 import { getVibeCheck } from './oracle.js';
 import type { Event, RejectionRecord } from './types.js';
@@ -17,13 +17,13 @@ function arg(flag: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-async function ingestEvents(events: Event[]): Promise<number> {
+async function ingestEvents(events: Event[], tag?: string): Promise<number> {
   let n = 0;
   for (const e of events) {
     await addMemory(
-      `user:${e.author}`,
+      tag ?? safeTag('user', e.author),
       e.content,
-      { timestamp: e.timestamp, link: e.link, source: e.source, author: e.author },
+      { timestamp: e.timestamp, link: e.link, source: e.source, author: e.author, kind: 'opinion' },
       customId(e),
     );
     n++;
@@ -37,13 +37,14 @@ async function ingestRejections(repo: string, rejections: RejectionRecord[]): Pr
   let n = 0;
   for (const r of rejections) {
     await addMemory(
-      `repo:${repo}`,
+      safeTag('repo', repo),
       `${r.statedReason}`,
       {
         timestamp: r.timestamp,
         link: r.link,
         issueRef: r.issueRef,
         constraintTags: r.constraintTags.join(','),
+        kind: 'rejection',
       },
       customId({ content: r.statedReason, timestamp: r.timestamp }),
     );
@@ -68,7 +69,8 @@ if (cmd === 'ingest') {
     console.log(`Scanning repo ${gh} for opinions and rejection signals...`);
     const { events, rejections } = await fromGitHubRepo(gh);
     console.log(`Found ${events.length} opinion statements, ${rejections.length} rejection records`);
-    await ingestEvents(events);
+    console.log(`Storing everything under container ${safeTag('repo', gh)}`);
+    await ingestEvents(events, safeTag('repo', gh));
     await ingestRejections(gh, rejections);
   } else if (gh) {
     console.log(`Scanning public activity for user ${gh}...`);

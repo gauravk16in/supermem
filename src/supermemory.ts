@@ -3,6 +3,13 @@
 const BASE = process.env.SUPERMEMORY_URL ?? 'http://localhost:6767';
 const KEY = process.env.SUPERMEMORY_API_KEY ?? 'local';
 
+// Single canonical container tag. EVERY writer and reader must use this.
+// Sanitized because container tags may not survive slashes or mixed case,
+// and any write/read asymmetry silently yields zero evidence.
+export function safeTag(prefix: 'user' | 'repo', id: string): string {
+  return `${prefix}_${id.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+}
+
 async function api<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method: 'POST',

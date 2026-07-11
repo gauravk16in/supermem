@@ -1,12 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { AuditReport, AuditVerdict, Event } from './types.js';
-import { getAll } from './supermemory.js';
+import { getAll, safeTag } from './supermemory.js';
 import { groupTopics, pickPairs } from './topics.js';
 import { judge } from './judge.js';
 
 // Mode A orchestration (batch): fetch -> topics -> pairs -> judge -> JSON.
 export async function runAudit(username: string): Promise<AuditReport> {
-  const memories = await getAll(`user:${username}`);
+  const memories = await getAll(safeTag('user', username));
   const events: Event[] = memories
     .map((m) => ({
       // Prefer the ingested statement timestamp; fall back to Supermemory's
