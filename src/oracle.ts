@@ -8,7 +8,11 @@ import { judge } from './judge.js';
 
 function parseIssueUrl(issueUrl: string): { repo: string; ref: string } {
   const m = issueUrl.match(/github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\/(\d+)/);
-  if (!m) throw new Error(`Not a GitHub issue/PR URL: ${issueUrl}`);
+  if (!m) {
+    const err = new Error(`Not a GitHub issue/PR URL: ${issueUrl}`);
+    (err as any).code = 'BAD_REQUEST';
+    throw err;
+  }
   return { repo: m[1], ref: m[2] };
 }
 

@@ -27,8 +27,9 @@ const server = createServer(async (req, res) => {
       }
       const verdict = await getVibeCheck(issue_url, proposed_solution);
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(verdict));
-    } catch (e) {
-      res.writeHead(500).end(JSON.stringify({ error: (e as Error).message }));
+    } catch (e: any) {
+      const code = e.code === 'BAD_REQUEST' ? 400 : (e.message.includes('Rate Limit') ? 429 : 500);
+      res.writeHead(code).end(JSON.stringify({ error: e.message }));
     }
     return;
   }
