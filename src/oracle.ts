@@ -40,17 +40,29 @@ export async function getVibeCheck(
   // One container per repo, written and read with the SAME safeTag. Rejections
   // and opinions are discriminated by metadata.kind, never by separate tags.
   const tag = safeTag('repo', repo);
-  const memories = await searchContainer(tag, `${issueText}\n${proposal}`, 12).catch(() => []);
+  let memories = await searchContainer(tag, `${issueText}\n${proposal}`, 12).catch(() => []);
   const kindOf = (m: (typeof memories)[number]) =>
     m.metadata?.kind ?? (m.metadata?.constraintTags ? 'rejection' : 'opinion');
-  const rejMemories = memories.filter((m) => kindOf(m) === 'rejection');
-  const opMemories = memories.filter((m) => kindOf(m) === 'opinion').slice(0, 5);
 
   // Diagnostics on stderr: stdout must stay clean for MCP protocol / JSON output.
-  console.error(`[oracle] evidence: ${rejMemories.length} rejection(s), ${opMemories.length} opinion(s) in ${tag}`);
+  console.error(`[oracle] evidence: ${memories.length} item(s) in ${tag}`);
   if (memories.length === 0) {
-    console.error(`[oracle] no stored memory for ${tag} - ingest first: npx tsx src/cli.ts ingest --github ${repo}`);
+    console.error(`[oracle] no stored memory for ${tag} - auto-ingesting from GitHub...`);
+    const { fromGitHubRepo } = await import('./normalizer.js');
+    const { ingestEvents, ingestRejections } = await import('./ingester.js');
+    try {
+      const { events, rejections } = await fromGitHubRepo(repo);
+      await ingestEvents(events, tag);
+      await ingestRejections(repo, rejections);
+      // Re-fetch memories
+      memories = await searchContainer(tag, `${issueText}\n${proposal}`, 12).catch(() => []);
+    } catch (e) {
+      console.error(`[oracle] auto-ingest failed:`, e);
+    }
   }
+
+  const rejMemories = memories.filter((m) => kindOf(m) === 'rejection');
+  const opMemories = memories.filter((m) => kindOf(m) === 'opinion').slice(0, 5);
 
   const precedents: RejectionRecord[] = rejMemories.map((m) => ({
     timestamp: m.metadata?.timestamp ?? '',
