@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { getVibeCheck } from './oracle.js';
+import { getVibeCheck, BadRequestError } from './oracle.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const MIME: Record<string, string> = {
@@ -28,8 +28,9 @@ const server = createServer(async (req, res) => {
       const verdict = await getVibeCheck(issue_url, proposed_solution);
       res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(verdict));
     } catch (e: any) {
-      const code = e.code === 'BAD_REQUEST' ? 400 : (e.message.includes('Rate Limit') ? 429 : 500);
-      res.writeHead(code).end(JSON.stringify({ error: e.message }));
+      const isRateLimit = typeof e?.message === 'string' && e.message.includes('Rate Limit');
+      const code = e instanceof BadRequestError ? 400 : (isRateLimit ? 429 : 500);
+      res.writeHead(code, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: e?.message ?? 'Unknown error' }));
     }
     return;
   }

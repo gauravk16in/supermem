@@ -131,9 +131,16 @@ async function callLLM(prompt: string): Promise<string | null> {
 
 function extractJson(raw: string): string {
   const start = raw.indexOf('{');
-  const end = raw.lastIndexOf('}');
-  if (start !== -1 && end !== -1 && end > start) {
-    return raw.substring(start, end + 1);
+  if (start === -1) return raw.trim();
+  let depth = 0;
+  for (let i = start; i < raw.length; i++) {
+    if (raw[i] === '{') depth++;
+    else if (raw[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        return raw.substring(start, i + 1);
+      }
+    }
   }
   return raw.trim();
 }

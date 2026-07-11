@@ -72,12 +72,28 @@ function ghHeaders(): Record<string, string> {
 async function gh<T>(path: string): Promise<T> {
   const res = await fetch(`${GH}${path}`, { headers: ghHeaders() });
   if (!res.ok) {
-    if (res.status === 403 || res.status === 429) {
+    let isRateLimit = res.status === 429;
+    if (res.status === 403) {
+      if (res.headers.get('x-ratelimit-remaining') === '0') {
+        isRateLimit = true;
+      } else {
+        const bodyText = await res.clone().text().catch(() => '');
+        if (bodyText.toLowerCase().includes('rate limit')) {
+          isRateLimit = true;
+        }
+      }
+    }
+    if (isRateLimit) {
       throw new Error(`GitHub API Rate Limit Exceeded (${res.status}). Please add a GITHUB_TOKEN to .env.`);
     }
     throw new Error(`GitHub ${path} -> ${res.status}`);
   }
   return res.json() as Promise<T>;
+}
+
+function handleGitHubError(e: unknown): [] {
+  if (e instanceof Error && e.message.includes('Rate Limit')) throw e;
+  return [];
 }
 
 // User form: public IssueCommentEvents from the events feed.
@@ -88,10 +104,7 @@ export async function fromGitHubUser(username: string): Promise<Event[]> {
     payload?: { comment?: { body?: string; html_url?: string } };
   };
   const pages = await Promise.all(
-    [1, 2, 3].map((p) => gh<Ev[]>(`/users/${username}/events/public?per_page=100&page=${p}`).catch((e) => {
-      if (e instanceof Error && e.message.includes('Rate Limit')) throw e;
-      return [];
-    })),
+    [1, 2, 3].map((p) => gh<Ev[]>(`/users/${username}/events/public?per_page=100&page=${p}`).catch(handleGitHubError)),
   );
   return pages
     .flat()
@@ -121,10 +134,7 @@ export async function fromGitHubRepo(
   };
   const pages = await Promise.all(
     [1, 2, 3].map((p) =>
-      gh<Comment[]>(`/repos/${repo}/issues/comments?per_page=100&page=${p}&sort=created&direction=desc`).catch((e) => {
-        if (e instanceof Error && e.message.includes('Rate Limit')) throw e;
-        return [];
-      }),
+      gh<Comment[]>(`/repos/${repo}/issues/comments?per_page=100&page=${p}&sort=created&direction=desc`).catch(handleGitHubError),
     ),
   );
   const comments = pages.flat().filter((c) => c.body);
