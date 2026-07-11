@@ -27,7 +27,10 @@ export function tagConstraints(text: string): string[] {
 }
 
 export function isOpinion(content: string): boolean {
-  return content.length >= 40 && OPINION_SIGNAL.test(content);
+  // Strip URLs first: link-only comments are not opinions, and Supermemory
+  // treats URL-like content as a webpage to fetch/extract (fails on 404s).
+  const withoutUrls = content.replace(/https?:\/\/\S+/g, '').trim();
+  return withoutUrls.length >= 40 && OPINION_SIGNAL.test(withoutUrls);
 }
 
 export function isRejection(content: string): boolean {
