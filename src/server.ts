@@ -33,6 +33,30 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/audit') {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    try {
+      const { username } = JSON.parse(body);
+      if (typeof username !== 'string' || !username) {
+        res.writeHead(400).end(JSON.stringify({ error: 'username required' }));
+        return;
+      }
+      const { fromGitHubUser } = await import('./normalizer.js');
+      const { ingestEvents } = await import('./ingester.js');
+      const { runAudit } = await import('./auditor.js');
+      
+      const events = await fromGitHubUser(username);
+      await ingestEvents(events);
+      await runAudit(username);
+      
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ success: true }));
+    } catch (e) {
+      res.writeHead(500).end(JSON.stringify({ error: (e as Error).message }));
+    }
+    return;
+  }
+
   // Static: web/ for the UI, out/ for audit reports.
   const path = url.pathname === '/' ? '/index.html' : url.pathname;
   const root = path.startsWith('/out/') ? '.' : 'web';

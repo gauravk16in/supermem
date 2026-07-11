@@ -21,6 +21,7 @@
       <input id="audit-user" type="text" placeholder="github username" required />
       <button type="submit">Load audit</button>
     </form>
+    <div id="audit-loading" class="hidden" style="margin-top: 1rem; color: #666; font-style: italic;">Scraping GitHub and running LLM judge... (this takes a few seconds)</div>
     <section id="score-box" class="hidden">
       <div class="score"><span id="score-value">0%</span><label>Hypocrisy Score</label></div>
       <div class="meta" id="score-meta"></div>
@@ -34,6 +35,7 @@
       <textarea id="proposal" rows="6" minlength="30" placeholder="Describe your proposed change: approach, files touched, dependencies added, layer of implementation..." required></textarea>
       <button type="submit">Run Vibe Check</button>
     </form>
+    <div id="align-loading" class="hidden" style="margin-top: 1rem; color: #666; font-style: italic;">Scraping repo constraints and running LLM judge... (this takes a few seconds)</div>
     <section id="vibe-result" class="hidden">
       <div class="gauge-wrap">
         <div class="gauge"><div id="gauge-fill"></div></div>

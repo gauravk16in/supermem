@@ -16,14 +16,40 @@ document.getElementById('audit-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const user = document.getElementById('audit-user').value.trim();
   const cardsEl = document.getElementById('cards');
+  const loadingEl = document.getElementById('audit-loading');
+  
   cardsEl.innerHTML = '';
+  document.getElementById('score-box').classList.add('hidden');
+  loadingEl.classList.remove('hidden');
+
+  try {
+    const postRes = await fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user })
+    });
+    if (!postRes.ok) throw new Error(await postRes.text());
+  } catch (err) {
+    loadingEl.classList.add('hidden');
+    const p = document.createElement('p');
+    p.className = 'quip';
+    p.textContent = `Failed to scrape and audit "${user}".`;
+    cardsEl.appendChild(p);
+    return;
+  }
+
+  loadingEl.classList.add('hidden');
+
   let report;
   try {
     const res = await fetch(`/out/audit-${user}.json`);
     if (!res.ok) throw new Error();
     report = await res.json();
   } catch {
-    cardsEl.innerHTML = `<p class="quip">No audit found for "${user}". Run: npx hypocrisy audit ${user}</p>`;
+    const p = document.createElement('p');
+    p.className = 'quip';
+    p.textContent = `No audit found for "${user}". Run: npx hypocrisy audit ${user}`;
+    cardsEl.appendChild(p);
     return;
   }
 
@@ -69,6 +95,10 @@ const VIBE_STAMP = {
 
 document.getElementById('vibe-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const loadingEl = document.getElementById('align-loading');
+  document.getElementById('vibe-result').classList.add('hidden');
+  loadingEl.classList.remove('hidden');
+
   const res = await fetch('/api/vibe-check', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -77,6 +107,9 @@ document.getElementById('vibe-form').addEventListener('submit', async (e) => {
       proposed_solution: document.getElementById('proposal').value.trim(),
     }),
   });
+  
+  loadingEl.classList.add('hidden');
+  
   const v = await res.json();
   if (v.error) {
     alert(v.error);
