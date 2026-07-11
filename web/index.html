@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Hypocrisy Auditor</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>The Hypocrisy Auditor</h1>
+    <p class="tagline">Projects have memory. People don't. We built the mirror.</p>
+    <nav>
+      <button id="tab-audit" class="tab active">Audit</button>
+      <button id="tab-align" class="tab">Vibe Check</button>
+    </nav>
+  </header>
+
+  <main id="panel-audit" class="panel">
+    <form id="audit-form" class="row">
+      <input id="audit-user" type="text" placeholder="github username" required />
+      <button type="submit">Load audit</button>
+    </form>
+    <section id="score-box" class="hidden">
+      <div class="score"><span id="score-value">0%</span><label>Hypocrisy Score</label></div>
+      <div class="meta" id="score-meta"></div>
+    </section>
+    <section id="cards"></section>
+  </main>
+
+  <main id="panel-align" class="panel hidden">
+    <form id="vibe-form">
+      <input id="issue-url" type="url" placeholder="https://github.com/owner/repo/issues/123" required />
+      <textarea id="proposal" rows="6" minlength="30" placeholder="Describe your proposed change: approach, files touched, dependencies added, layer of implementation..." required></textarea>
+      <button type="submit">Run Vibe Check</button>
+    </form>
+    <section id="vibe-result" class="hidden">
+      <div class="gauge-wrap">
+        <div class="gauge"><div id="gauge-fill"></div></div>
+        <div class="gauge-label"><span id="gauge-pct">--</span> Maintainer Approval Probability</div>
+      </div>
+      <div id="vibe-stamp" class="stamp"></div>
+      <div id="low-confidence" class="badge hidden">low confidence: sparse precedent history</div>
+      <ul id="vibe-reasoning"></ul>
+      <div id="vibe-alt" class="callout hidden"></div>
+    </section>
+  </main>
+
+  <template id="card-template">
+    <article class="card">
+      <h3 class="topic"></h3>
+      <div class="versus">
+        <div class="side earlier">
+          <span class="when"></span>
+          <blockquote></blockquote>
+          <a target="_blank" rel="noopener">source</a>
+        </div>
+        <div class="side later">
+          <span class="when"></span>
+          <blockquote></blockquote>
+          <a target="_blank" rel="noopener">source</a>
+        </div>
+        <div class="stamp"></div>
+      </div>
+      <p class="quip"></p>
+      <button class="share">Copy card</button>
+    </article>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>

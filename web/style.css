@@ -1,0 +1,106 @@
+:root {
+  --bg: #12121a;
+  --panel: #1c1c28;
+  --ink: #e8e8f0;
+  --muted: #8a8aa0;
+  --red: #ff4d5e;
+  --amber: #ffb14d;
+  --green: #3ddc84;
+  --accent: #7c6cff;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+header { text-align: center; padding: 2rem 1rem 1rem; }
+h1 { margin: 0; letter-spacing: 0.02em; }
+.tagline { color: var(--muted); margin: 0.4rem 0 1.2rem; }
+nav .tab {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid #2c2c3c;
+  padding: 0.5rem 1.4rem;
+  cursor: pointer;
+  font-size: 1rem;
+}
+nav .tab.active { color: var(--ink); border-bottom: 2px solid var(--accent); }
+.panel { max-width: 860px; margin: 0 auto; padding: 1rem; }
+.hidden { display: none !important; }
+.row { display: flex; gap: 0.5rem; }
+input, textarea {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid #2c2c3c;
+  color: var(--ink);
+  padding: 0.6rem;
+  border-radius: 6px;
+  margin-bottom: 0.6rem;
+}
+button[type='submit'], .share {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#score-box { display: flex; align-items: center; gap: 1.5rem; margin: 1.2rem 0; }
+.score span { font-size: 3rem; font-weight: 800; color: var(--red); }
+.score label { display: block; color: var(--muted); }
+.meta { color: var(--muted); }
+
+.card {
+  background: var(--panel);
+  border: 1px solid #2c2c3c;
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1.2rem;
+}
+.topic { margin: 0 0 0.8rem; text-transform: capitalize; color: var(--accent); }
+.versus { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.side { background: #16161f; border-radius: 8px; padding: 0.8rem; }
+.side .when { color: var(--muted); font-size: 0.8rem; }
+.side blockquote { margin: 0.4rem 0; font-style: italic; }
+.side a { color: var(--accent); font-size: 0.8rem; }
+.earlier { border-left: 3px solid var(--muted); }
+.later { border-left: 3px solid var(--red); }
+
+.stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+  font-weight: 900;
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+  padding: 0.2rem 0.8rem;
+  border: 3px solid;
+  border-radius: 6px;
+  background: rgba(18, 18, 26, 0.85);
+  animation: slam 0.35s cubic-bezier(0.2, 2.2, 0.4, 1) both;
+}
+@keyframes slam {
+  from { transform: translate(-50%, -50%) rotate(-8deg) scale(3); opacity: 0; }
+  to { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: 1; }
+}
+.stamp.contradiction, .stamp.dead { color: var(--red); border-color: var(--red); }
+.stamp.partial, .stamp.rework { color: var(--amber); border-color: var(--amber); }
+.stamp.aligned, .stamp.merged { color: var(--green); border-color: var(--green); }
+
+.quip { color: var(--muted); font-style: italic; margin: 0.8rem 0 0.6rem; }
+
+.gauge-wrap { margin: 1.2rem 0; }
+.gauge { height: 18px; background: #16161f; border-radius: 9px; overflow: hidden; }
+#gauge-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); transition: width 0.8s ease; }
+.gauge-label { margin-top: 0.4rem; color: var(--muted); }
+.gauge-label span { color: var(--ink); font-weight: 700; font-size: 1.4rem; }
+#vibe-stamp { position: static; transform: rotate(-4deg); display: inline-block; margin: 0.8rem 0; }
+.badge { display: inline-block; background: #3a2c14; color: var(--amber); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; margin-left: 0.6rem; }
+#vibe-reasoning li { margin-bottom: 0.4rem; }
+#vibe-reasoning a { color: var(--accent); }
+.callout { background: #16241c; border-left: 3px solid var(--green); padding: 0.8rem; border-radius: 6px; margin-top: 0.8rem; }
