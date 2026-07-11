@@ -31,7 +31,10 @@ document.getElementById('audit-form').addEventListener('submit', async (e) => {
     if (!postRes.ok) throw new Error(await postRes.text());
   } catch (err) {
     loadingEl.classList.add('hidden');
-    cardsEl.innerHTML = `<p class="quip">Failed to scrape and audit "${user}".</p>`;
+    const p = document.createElement('p');
+    p.className = 'quip';
+    p.textContent = `Failed to scrape and audit "${user}".`;
+    cardsEl.appendChild(p);
     return;
   }
 
@@ -43,7 +46,10 @@ document.getElementById('audit-form').addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error();
     report = await res.json();
   } catch {
-    cardsEl.innerHTML = `<p class="quip">No audit found for "${user}". Run: npx hypocrisy audit ${user}</p>`;
+    const p = document.createElement('p');
+    p.className = 'quip';
+    p.textContent = `No audit found for "${user}". Run: npx hypocrisy audit ${user}`;
+    cardsEl.appendChild(p);
     return;
   }
 

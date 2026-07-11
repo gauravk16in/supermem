@@ -51,13 +51,22 @@ export async function getVibeCheck(
     const { fromGitHubRepo } = await import('./normalizer.js');
     const { ingestEvents, ingestRejections } = await import('./ingester.js');
     try {
-      const { events, rejections } = await fromGitHubRepo(repo);
-      await ingestEvents(events, tag);
-      await ingestRejections(repo, rejections);
+      const ingestTask = (async () => {
+        const { events, rejections } = await fromGitHubRepo(repo);
+        await ingestEvents(events, tag);
+        await ingestRejections(repo, rejections);
+      })();
+      await Promise.race([
+        ingestTask,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('auto-ingest timeout')), 10000))
+      ]);
       // Re-fetch memories
       memories = await searchContainer(tag, `${issueText}\n${proposal}`, 12).catch(() => []);
+      if (memories.length === 0) {
+        console.error(`[oracle] warning: memories still empty after auto-ingest for ${tag}`);
+      }
     } catch (e) {
-      console.error(`[oracle] auto-ingest failed:`, e);
+      console.error(`[oracle] auto-ingest failed or timed out:`, e);
     }
   }
 

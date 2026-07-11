@@ -19,9 +19,9 @@ export async function ingestEvents(events: Event[], tag?: string): Promise<numbe
       skipped++;
       console.error(`\n  skipped event (${(err as Error).message.slice(0, 120)})`);
     }
-    process.stdout.write(`\r  memories stored: ${n}${skipped ? `, skipped: ${skipped}` : ''}`);
+    process.stderr.write(`\r  memories stored: ${n}${skipped ? `, skipped: ${skipped}` : ''}`);
   }
-  process.stdout.write('\n');
+  process.stderr.write('\n');
   return n;
 }
 
@@ -47,8 +47,8 @@ export async function ingestRejections(repo: string, rejections: RejectionRecord
       skipped++;
       console.error(`\n  skipped rejection (${(err as Error).message.slice(0, 120)})`);
     }
-    process.stdout.write(`\r  rejection records stored: ${n}${skipped ? `, skipped: ${skipped}` : ''}`);
+    process.stderr.write(`\r  rejection records stored: ${n}${skipped ? `, skipped: ${skipped}` : ''}`);
   }
-  process.stdout.write('\n');
+  process.stderr.write('\n');
   return n;
 }
