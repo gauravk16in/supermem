@@ -23,6 +23,7 @@ export interface Memory {
   customId?: string;
   content: string;
   metadata?: Record<string, string>;
+  createdAt?: string;
 }
 
 export async function addMemory(
@@ -35,11 +36,22 @@ export async function addMemory(
 }
 
 export async function getAll(containerTag: string): Promise<Memory[]> {
-  const res = await api<{ memories?: Memory[]; documents?: Memory[] }>(
-    '/v3/documents/list',
-    { containerTags: [containerTag], limit: 500 },
-  );
-  return res.memories ?? res.documents ?? [];
+  // Supermemory Local versions differ in list response shape; accept all
+  // known keys and field names so memories are never silently dropped.
+  const res = await api<Record<string, unknown>>('/v3/documents/list', {
+    containerTags: [containerTag],
+    limit: 500,
+  });
+  const rows = (res.memories ?? res.documents ?? res.results ?? []) as Record<string, unknown>[];
+  return rows
+    .map((r) => ({
+      id: r.id as string | undefined,
+      customId: r.customId as string | undefined,
+      content: (r.content ?? r.summary ?? r.memory ?? r.title ?? '') as string,
+      metadata: (r.metadata ?? {}) as Record<string, string>,
+      createdAt: (r.createdAt ?? r.created_at) as string | undefined,
+    }))
+    .filter((m) => m.content);
 }
 
 export async function searchContainer(

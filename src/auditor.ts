@@ -8,14 +8,17 @@ import { judge } from './judge.js';
 export async function runAudit(username: string): Promise<AuditReport> {
   const memories = await getAll(`user:${username}`);
   const events: Event[] = memories
-    .filter((m) => m.content && m.metadata?.timestamp)
     .map((m) => ({
-      timestamp: m.metadata!.timestamp,
-      source: (m.metadata!.source as Event['source']) ?? 'json',
+      // Prefer the ingested statement timestamp; fall back to Supermemory's
+      // createdAt so shape differences never zero out the audit.
+      timestamp: m.metadata?.timestamp ?? m.createdAt ?? '',
+      source: (m.metadata?.source as Event['source']) ?? 'json',
       content: m.content,
-      link: m.metadata!.link ?? '',
+      link: m.metadata?.link ?? '',
       author: username,
-    }));
+    }))
+    .filter((e) => e.content && e.timestamp);
+  console.log(`Fetched ${memories.length} memories -> ${events.length} usable events`);
 
   const topics = groupTopics(events);
   const pairs = pickPairs(topics);

@@ -86,6 +86,10 @@ if (cmd === 'ingest') {
     process.exit(1);
   }
   const report = await runAudit(username);
+  if (report.topicsJudged === 0) {
+    console.log(`No comparable statements found for user:${username}.`);
+    console.log(`Did you ingest first? Try: npx tsx src/cli.ts ingest --file data/sample-events.json --user ${username}`);
+  }
   console.log(`Topics judged: ${report.topicsJudged}`);
   console.log(`Hypocrisy score: ${(report.hypocrisyScore * 100).toFixed(0)}%`);
   for (const c of report.cards) {
