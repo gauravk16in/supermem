@@ -1,93 +1,122 @@
-# supermemAudit
+# The Hypocrisy Auditor
+### Maintainer Alignment & Consistency Engine
 
+> Projects have memory. People don't. We built the mirror.
 
+A dual-mode tool built on **[Supermemory Local](http://localhost:6767)** that turns public GitHub history into actionable project memory:
 
-## Getting started
+- **Audit Mode (the "Gotcha" analyzer)** — ingests a person's public statements over time and detects contradictions between earlier and later claims, rendered as playful "Earlier vs Later" cards with a Hypocrisy Score.
+- **Alignment Mode (the "Vibe Check" engine)** — a proactive Maintainer Simulator. Paste a proposed change and get a **Maintainer Approval Probability** predicted from past rejection patterns, implicit tribal knowledge, and architectural constraints stored in memory.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Why
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+In large codebases, the important context is rarely in the current file. Constraints like *"don't add new dependencies"* or *"keep changes local to the preview layer"* live in closed PR threads and maintainers' heads. Contributors (and vibe-coded AI) repeat rejected approaches because nobody remembers. This tool makes that memory queryable.
 
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Architecture
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/supermem1/supermemaudit.git
-git branch -M main
-git push -uf origin main
+GitHub Public API → Sync Engine (CLI) → Supermemory Local (:6767)
+                                             │
+                    ┌─────────────────────┴───────────────────┐
+                    ▼                                           ▼
+            Audit Engine (batch)                 Alignment Oracle (MCP server)
+            topics → pairs → judge               get_vibe_check → precedents → judge
+                    │                                           │
+                    └──────────┐   ┌───────────────────────┘
+                               ▼   ▼
+                     Static Web UI (two tabs)
 ```
 
-## Integrate with your tools
+- **Supermemory Local** is the only stateful component: storage, embeddings, graph edges, semantic search. Container tags: `user:<username>` (statements), `repo:<owner/repo>` (rejections and constraints).
+- **Deterministic code** handles ingestion, filtering, topic grouping, pair selection, pre-screening, and formatting.
+- **The LLM** is confined to one strict-JSON verdict per call (temperature 0, parse-or-drop). If it is unavailable or returns invalid output, deterministic fallbacks take over: a negation-flip heuristic for Audit mode and constraint-tag intersection for Alignment mode. The demo cannot die.
 
-* [Set up project integrations](https://gitlab.com/supermem1/supermemaudit/-/settings/integrations)
+Full design: [implementation.md](implementation.md)
 
-## Collaborate with your team
+## Quick start
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Requirements: Node.js >= 18 and Supermemory Local running at `http://localhost:6767`.
 
-## Test and Deploy
+```bash
+npm install
 
-Use the built-in continuous integration in GitLab.
+# 1. Ingest the sample dataset (18 events, 5 contradictory arcs)
+npx tsx src/cli.ts ingest --file data/sample-events.json --user sample-dev
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+# 2. Run the audit
+npx tsx src/cli.ts audit sample-dev
 
-***
+# 3. Open the UI
+npx tsx src/server.ts        # http://localhost:8787
+```
 
-# Editing this README
+Real GitHub data:
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```bash
+# A person's public opinion statements
+npx tsx src/cli.ts ingest --github <username>
 
-## Suggestions for a good README
+# A repo's rejection history and maintainer constraints
+npx tsx src/cli.ts ingest --github <owner>/<repo>
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# Vibe-check a proposal from the terminal
+echo "Add the foo package and refactor the model layer" | \
+  npx tsx src/cli.ts vibe-check https://github.com/<owner>/<repo>/issues/123 --proposal -
+```
 
-## Name
-Choose a self-explaining name for your project.
+## MCP server
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+The Alignment Oracle is exposed as a standard MCP tool so any MCP client (IDE agent, chat assistant) can vibe-check a proposal before writing code:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+npx tsx src/mcp-server.ts
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Tool: `get_vibe_check(issue_url, proposed_solution)` returns strict JSON:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```json
+{
+  "alignment_score": 0.18,
+  "predicted_verdict": "likely_rejected",
+  "reasoning": [{ "point": "...", "precedent_link": "https://github.com/..." }],
+  "alternative_suggestion": "...",
+  "evidence_count": 6,
+  "engine": "llm"
+}
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Verdicts with `evidence_count < 2` or `engine: "heuristic_fallback"` are flagged low-confidence. Every reasoning point cites a real, linked GitHub precedent.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Configuration
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `SUPERMEMORY_URL` | `http://localhost:6767` | Supermemory Local endpoint |
+| `SUPERMEMORY_API_KEY` | `local` | Supermemory auth |
+| `LLM_BASE_URL` | *(unset)* | OpenAI-compatible endpoint; unset = heuristic fallbacks only |
+| `LLM_API_KEY` | `local` | LLM auth |
+| `LLM_MODEL` | `gpt-4o-mini` | Judge model |
+| `GITHUB_TOKEN` | *(unset)* | Optional, raises GitHub rate limits (public data only) |
+| `PORT` | `8787` | Web UI port |
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Repository layout
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```
+src/
+├── types.ts          # Event, RejectionRecord, Topic, Pair, Verdict union
+├── normalizer.ts     # adapters, opinion & rejection filters, constraint vocabulary
+├── supermemory.ts    # thin client wrapper (:6767)
+├── topics.ts         # keyword grouping + union-find, earliest-vs-latest pairing
+├── judge.ts          # dual-mode judge + deterministic fallbacks
+├── auditor.ts        # Mode A (batch) → out/audit-<user>.json
+├── oracle.ts         # Mode B (query-time) with deterministic pre-screen
+├── mcp-server.ts     # MCP stdio transport for get_vibe_check
+├── cli.ts            # ingest / audit / vibe-check
+└── server.ts         # static UI + POST /api/vibe-check
+web/                  # two-tab UI: Audit cards + Vibe Check gauge
+data/                 # sample dataset
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+## Non-goals
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+No chatbot. No dashboard-first product. No OAuth or private data. No custom embeddings, clustering, or graph logic — Supermemory owns all of that.
