@@ -3,69 +3,198 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>The Hypocrisy Auditor</title>
+  <title>Hypocrisy Auditor — Projects have memory. People don't.</title>
+  <meta name="description" content="Audit whether developers contradict their own stated opinions over time. Scan GitHub history, surface contradictions, predict PR acceptance." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
+
+  <!-- ── Loading Overlay ─────────────────────────────────────────────────── -->
+  <div id="loading-overlay" class="hidden" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner-ring"></div>
+      <div id="loading-label" class="loading-label">Thinking…</div>
+      <div id="loading-steps" class="loading-steps"></div>
+    </div>
+  </div>
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
   <header>
-    <h1>The Hypocrisy Auditor</h1>
-    <p class="tagline">Projects have memory. People don't. We built the mirror.</p>
+    <div class="brand">
+      <div class="brand-icon">⬡</div>
+      <div class="brand-text">
+        <h1>Hypocrisy Auditor</h1>
+        <p class="tagline">Projects have memory. People don't. We built the mirror.</p>
+      </div>
+    </div>
     <nav>
-      <button id="tab-audit" class="tab active">Audit</button>
-      <button id="tab-align" class="tab">Vibe Check</button>
+      <button id="tab-audit" class="tab active">
+        <span class="tab-icon">◈</span> Audit
+      </button>
+      <button id="tab-align" class="tab">
+        <span class="tab-icon">◎</span> Vibe Check
+      </button>
     </nav>
+    <div id="server-status" class="server-status" title="Server connection status"></div>
   </header>
 
+  <!-- ── Audit Panel ──────────────────────────────────────────────────────── -->
   <main id="panel-audit" class="panel">
-    <form id="audit-form" class="row">
-      <input id="audit-user" type="text" placeholder="github username" required />
-      <button type="submit">Load audit</button>
+
+    <!-- Demo banner -->
+    <div id="demo-banner" class="demo-banner">
+      <span class="demo-icon">⚡</span>
+      <span class="demo-text">Live demo loaded — <strong>sample-dev</strong> caught contradicting themselves on 4 topics</span>
+      <button id="demo-dismiss" class="demo-dismiss" aria-label="Dismiss demo banner">×</button>
+    </div>
+
+    <!-- Search form -->
+    <form id="audit-form" class="search-bar" autocomplete="off">
+      <div class="input-wrap">
+        <span class="input-icon">@</span>
+        <input id="audit-user" type="text" placeholder="github username" spellcheck="false" autocomplete="off" required />
+      </div>
+      <button type="submit" id="audit-submit">
+        <span id="submit-icon">↗</span> Run Audit
+      </button>
     </form>
-    <div id="audit-loading" class="hidden" style="margin-top: 1rem; color: #666; font-style: italic;">Scraping GitHub and running LLM judge... (this takes a few seconds)</div>
-    <section id="score-box" class="hidden">
-      <div class="score"><span id="score-value">0%</span><label>Hypocrisy Score</label></div>
-      <div class="meta" id="score-meta"></div>
+
+    <!-- Score box (hidden until results) -->
+    <section id="score-box" class="score-box hidden">
+      <div class="score-ring-wrap">
+        <svg class="score-ring" viewBox="0 0 100 100" width="100" height="100">
+          <circle class="score-ring-bg" cx="50" cy="50" r="42" />
+          <circle id="score-ring-fill" class="score-ring-fill" cx="50" cy="50" r="42"
+            stroke-dasharray="264" stroke-dashoffset="264" />
+        </svg>
+        <div class="score-center">
+          <span id="score-value">0%</span>
+          <small>hypocrisy</small>
+        </div>
+      </div>
+      <div class="score-meta-block">
+        <div id="score-username" class="score-username"></div>
+        <div id="score-meta" class="score-meta"></div>
+        <div id="score-legend" class="score-legend">
+          <span class="legend-dot contradiction"></span><span>Contradiction</span>
+          <span class="legend-dot partial"></span><span>Evolved</span>
+          <span class="legend-dot aligned"></span><span>Consistent</span>
+        </div>
+      </div>
     </section>
-    <section id="cards"></section>
+
+    <!-- Empty state -->
+    <div id="empty-state" class="empty-state hidden">
+      <div class="empty-icon">◌</div>
+      <h2 class="empty-title">No data for this user</h2>
+      <p class="empty-body">Ingest their GitHub activity first, then run the audit.</p>
+      <div class="empty-code">
+        <code id="empty-cmd"></code>
+        <button class="copy-cmd-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+    </div>
+
+    <!-- Error state -->
+    <div id="error-state" class="error-state hidden">
+      <div class="error-icon">⚠</div>
+      <h2 class="error-title">Something went wrong</h2>
+      <p id="error-body" class="error-body"></p>
+    </div>
+
+    <!-- Cards grid -->
+    <section id="cards" class="cards-grid"></section>
+
   </main>
 
+  <!-- ── Vibe Check Panel ──────────────────────────────────────────────────── -->
   <main id="panel-align" class="panel hidden">
-    <form id="vibe-form">
-      <input id="issue-url" type="url" placeholder="https://github.com/owner/repo/issues/123" required />
-      <textarea id="proposal" rows="6" minlength="30" placeholder="Describe your proposed change: approach, files touched, dependencies added, layer of implementation..." required></textarea>
-      <button type="submit">Run Vibe Check</button>
+    <form id="vibe-form" class="vibe-form">
+      <label class="field-label" for="issue-url">GitHub Issue / PR URL</label>
+      <input id="issue-url" type="url"
+        placeholder="https://github.com/owner/repo/issues/123" required />
+
+      <label class="field-label" for="proposal">Your Proposed Solution</label>
+      <textarea id="proposal" rows="7" minlength="30"
+        placeholder="Describe your proposed change: approach, files touched, dependencies added, layer of implementation, why this is the right solution…"
+        required></textarea>
+
+      <button type="submit" id="vibe-submit">
+        <span>◎</span> Run Vibe Check
+      </button>
     </form>
-    <div id="align-loading" class="hidden" style="margin-top: 1rem; color: #666; font-style: italic;">Scraping repo constraints and running LLM judge... (this takes a few seconds)</div>
-    <section id="vibe-result" class="hidden">
-      <div class="gauge-wrap">
-        <div class="gauge"><div id="gauge-fill"></div></div>
-        <div class="gauge-label"><span id="gauge-pct">--</span> Maintainer Approval Probability</div>
+
+    <!-- Vibe result -->
+    <section id="vibe-result" class="vibe-result hidden">
+      <!-- Gauge -->
+      <div class="gauge-block">
+        <div class="gauge-bar-wrap">
+          <div class="gauge-bar"><div id="gauge-fill"></div></div>
+          <span id="gauge-pct" class="gauge-pct">--%</span>
+        </div>
+        <div class="gauge-label">Maintainer Approval Probability</div>
       </div>
+
+      <!-- Stamp -->
       <div id="vibe-stamp" class="stamp"></div>
-      <div id="low-confidence" class="badge hidden">low confidence: sparse precedent history</div>
-      <ul id="vibe-reasoning"></ul>
+      <div id="low-confidence" class="badge hidden">⚠ low confidence · sparse precedent</div>
+
+      <!-- Reasoning -->
+      <ul id="vibe-reasoning" class="reasoning-list"></ul>
+
+      <!-- Suggestion -->
       <div id="vibe-alt" class="callout hidden"></div>
     </section>
+
+    <!-- Vibe empty state -->
+    <div id="vibe-empty" class="empty-state hidden">
+      <div class="empty-icon">◌</div>
+      <h2 class="empty-title">No precedent history</h2>
+      <p class="empty-body">Ingest the repo first so the oracle has evidence to reason from.</p>
+      <div class="empty-code">
+        <code id="vibe-empty-cmd"></code>
+        <button class="copy-cmd-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+    </div>
   </main>
 
+  <!-- ── Card template ─────────────────────────────────────────────────────── -->
   <template id="card-template">
     <article class="card">
-      <h3 class="topic"></h3>
+      <div class="card-header">
+        <h3 class="topic"></h3>
+        <div class="card-actions">
+          <button class="btn-copy-text" title="Copy to clipboard">
+            <span>📋</span> Copy
+          </button>
+          <button class="btn-export-png" title="Download as PNG">
+            <span>📸</span> Save PNG
+          </button>
+        </div>
+      </div>
       <div class="versus">
         <div class="side earlier">
-          <span class="when"></span>
+          <div class="side-header">
+            <span class="side-label">Earlier</span>
+            <span class="when"></span>
+          </div>
           <blockquote></blockquote>
-          <a target="_blank" rel="noopener">source</a>
+          <a target="_blank" rel="noopener" class="source-link">↗ source</a>
         </div>
         <div class="side later">
-          <span class="when"></span>
+          <div class="side-header">
+            <span class="side-label">Later</span>
+            <span class="when"></span>
+          </div>
           <blockquote></blockquote>
-          <a target="_blank" rel="noopener">source</a>
+          <a target="_blank" rel="noopener" class="source-link">↗ source</a>
         </div>
         <div class="stamp"></div>
       </div>
       <p class="quip"></p>
-      <button class="share">Copy card</button>
     </article>
   </template>
 
