@@ -129,9 +129,25 @@ async function callLLM(prompt: string): Promise<string | null> {
 
 // --- Runtime validation: parse-or-drop, never retry into a conversation -----
 
+function extractJson(raw: string): string {
+  const start = raw.indexOf('{');
+  if (start === -1) return raw.trim();
+  let depth = 0;
+  for (let i = start; i < raw.length; i++) {
+    if (raw[i] === '{') depth++;
+    else if (raw[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        return raw.substring(start, i + 1);
+      }
+    }
+  }
+  return raw.trim();
+}
+
 function parseAudit(raw: string): AuditVerdict | null {
   try {
-    const v = JSON.parse(raw.trim());
+    const v = JSON.parse(extractJson(raw));
     if (!['contradiction', 'partial', 'aligned'].includes(v.verdict)) return null;
     if (typeof v.confidence !== 'number' || v.confidence < 0 || v.confidence > 1) return null;
     if (typeof v.quip !== 'string' || v.quip.length > 160) return null;
@@ -143,7 +159,7 @@ function parseAudit(raw: string): AuditVerdict | null {
 
 function parseAlignment(raw: string, evidenceCount: number): AlignmentVerdict | null {
   try {
-    const v = JSON.parse(raw.trim());
+    const v = JSON.parse(extractJson(raw));
     if (!['likely_accepted', 'needs_rework', 'likely_rejected'].includes(v.predicted_verdict)) return null;
     if (typeof v.alignment_score !== 'number' || v.alignment_score < 0 || v.alignment_score > 1) return null;
     if (!Array.isArray(v.reasoning) || v.reasoning.length > 4) return null;

@@ -6,9 +6,19 @@ import { judge } from './judge.js';
 // Mode B orchestration (query-time). Pure function, no transport concerns:
 // both the MCP server and the HTTP shim call this.
 
+export class BadRequestError extends Error {
+  readonly code = 'BAD_REQUEST';
+  constructor(message: string) {
+    super(message);
+    this.name = 'BadRequestError';
+  }
+}
+
 function parseIssueUrl(issueUrl: string): { repo: string; ref: string } {
   const m = issueUrl.match(/github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\/(\d+)/);
-  if (!m) throw new Error(`Not a GitHub issue/PR URL: ${issueUrl}`);
+  if (!m) {
+    throw new BadRequestError(`Not a GitHub issue/PR URL: ${issueUrl}`);
+  }
   return { repo: m[1], ref: m[2] };
 }
 
