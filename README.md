@@ -57,7 +57,7 @@ Real GitHub data:
 npx tsx src/cli.ts ingest --github <username>
 
 # A repo's rejection history and maintainer constraints
-npx tsx src/cli.ts ingest --github <owner>/<repo>
+npx tsx src/cli.ts ingest --github <owner>/<repo>``
 
 # Vibe-check a proposal from the terminal
 echo "Add the foo package and refactor the model layer" | \

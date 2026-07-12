@@ -102,7 +102,7 @@ ${input.proposal}`;
 // --- LLM transport (OpenAI-compatible; local or hosted, temperature 0) ------
 
 async function callLLM(prompt: string): Promise<string | null> {
-  const base = process.env.LLM_BASE_URL;
+  const base = process.env.LLM_BASE_URL?.replace(/\/$/, '');
   if (!base) return null;
   try {
     const res = await fetch(`${base}/chat/completions`, {
@@ -114,8 +114,7 @@ async function callLLM(prompt: string): Promise<string | null> {
       body: JSON.stringify({
         model: process.env.LLM_MODEL ?? 'gpt-4o-mini',
         temperature: 0,
-        max_tokens: 300,
-        messages: [{ role: 'system', content: prompt }],
+        messages: [{ role: 'user', content: prompt }],
       }),
       signal: AbortSignal.timeout(20_000),
     });
@@ -129,25 +128,9 @@ async function callLLM(prompt: string): Promise<string | null> {
 
 // --- Runtime validation: parse-or-drop, never retry into a conversation -----
 
-function extractJson(raw: string): string {
-  const start = raw.indexOf('{');
-  if (start === -1) return raw.trim();
-  let depth = 0;
-  for (let i = start; i < raw.length; i++) {
-    if (raw[i] === '{') depth++;
-    else if (raw[i] === '}') {
-      depth--;
-      if (depth === 0) {
-        return raw.substring(start, i + 1);
-      }
-    }
-  }
-  return raw.trim();
-}
-
 function parseAudit(raw: string): AuditVerdict | null {
   try {
-    const v = JSON.parse(extractJson(raw));
+    const v = JSON.parse(raw.trim());
     if (!['contradiction', 'partial', 'aligned'].includes(v.verdict)) return null;
     if (typeof v.confidence !== 'number' || v.confidence < 0 || v.confidence > 1) return null;
     if (typeof v.quip !== 'string' || v.quip.length > 160) return null;
@@ -159,7 +142,7 @@ function parseAudit(raw: string): AuditVerdict | null {
 
 function parseAlignment(raw: string, evidenceCount: number): AlignmentVerdict | null {
   try {
-    const v = JSON.parse(extractJson(raw));
+    const v = JSON.parse(raw.trim());
     if (!['likely_accepted', 'needs_rework', 'likely_rejected'].includes(v.predicted_verdict)) return null;
     if (typeof v.alignment_score !== 'number' || v.alignment_score < 0 || v.alignment_score > 1) return null;
     if (!Array.isArray(v.reasoning) || v.reasoning.length > 4) return null;

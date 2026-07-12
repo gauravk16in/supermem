@@ -66,12 +66,12 @@ export async function searchContainer(
   q: string,
   limit: number,
 ): Promise<Memory[]> {
-  const res = await api<{ results?: { memory?: string; content?: string; metadata?: Record<string, string> }[] }>(
+  const res = await api<{ results?: { memory?: string; content?: string; chunks?: { content?: string }[]; metadata?: Record<string, string> }[] }>(
     '/v3/search',
-    { q, containerTag, limit },
+    { q, containerTags: [containerTag], limit },
   );
   return (res.results ?? []).map((r) => ({
-    content: r.content ?? r.memory ?? '',
+    content: r.content ?? r.memory ?? r.chunks?.[0]?.content ?? '',
     metadata: r.metadata,
   }));
 }
