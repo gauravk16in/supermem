@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { getVibeCheck, BadRequestError } from './oracle.js';
 
-const PORT = Number(process.env.PORT ?? 8787);
+const PORT = Number(process.env.PORT ?? 6767);
 const MIME: Record<string, string> = {
   '.html': 'text/html',
   '.css': 'text/css',

@@ -47,7 +47,7 @@ npx tsx src/cli.ts ingest --file data/sample-events.json --user sample-dev
 npx tsx src/cli.ts audit sample-dev
 
 # 3. Open the UI
-npx tsx src/server.ts        # http://localhost:8787
+npx tsx src/server.ts        # http://localhost:6767
 ```
 
 Real GitHub data:
@@ -97,7 +97,7 @@ Verdicts with `evidence_count < 2` or `engine: "heuristic_fallback"` are flagged
 | `LLM_API_KEY` | `local` | LLM auth |
 | `LLM_MODEL` | `gpt-4o-mini` | Judge model |
 | `GITHUB_TOKEN` | *(unset)* | Optional, raises GitHub rate limits (public data only) |
-| `PORT` | `8787` | Web UI port |
+| `PORT` | `6767` | Web UI port |
 
 ## Repository layout
 
