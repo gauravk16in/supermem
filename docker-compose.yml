@@ -1,0 +1,43 @@
+# Hypocrisy Auditor — one-command demo setup
+#
+# NOTE: Supermemory does not publish an official Docker image.
+# The canonical local-run method is `npx supermemory local` (binary-based,
+# zero-config). This compose file wraps that binary in a Node.js container
+# so the entire stack (Supermemory + auditor) starts with a single command.
+#
+# Usage:
+#   npm run demo          — full one-command path (preferred)
+#   docker compose up     — start Supermemory only
+#   docker compose down   — tear down
+
+services:
+  supermemory:
+    image: node:20-slim
+    container_name: hypocrisy-supermemory
+    working_dir: /supermemory-data
+    # Run supermemory local in non-interactive mode. The binary auto-creates
+    # .supermemory/ in the working dir and prints its API key on first boot.
+    command: >
+      sh -c "
+        npm install -g supermemory 2>/dev/null || npx supermemory local
+      "
+    environment:
+      - SUPERMEMORY_LOCAL=true
+      # Disable interactive first-boot wizard so it starts headlessly
+      - CI=true
+    ports:
+      - "6767:6767"
+    volumes:
+      # Persist the embedded graph + embeddings cache across restarts
+      - supermemory-data:/supermemory-data/.supermemory
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:6767/health', r => process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  supermemory-data:
+    name: hypocrisy-supermemory-data

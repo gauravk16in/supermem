@@ -10,7 +10,9 @@
     "audit": "tsx src/cli.ts audit",
     "vibe-check": "tsx src/cli.ts vibe-check",
     "serve": "tsx src/server.ts",
-    "mcp": "tsx src/mcp-server.ts"
+    "mcp": "tsx src/mcp-server.ts",
+    "test": "tsx --test src/topics.test.ts",
+    "demo": "bash demo.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { getVibeCheck } from './oracle.js';
 import { runAudit } from './auditor.js';
+import { getAll } from './supermemory.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const VERSION = '0.1.0';
@@ -62,9 +63,22 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
       }
     }
 
-    // Not cached — try running a live audit (only if Supermemory is configured)
-    const hasSM = Boolean(process.env.SUPERMEMORY_API_KEY);
-    if (!hasSM) {
+    // Not cached — try running a live audit only if Supermemory is reachable.
+    // We probe with a real lightweight call rather than checking env vars, because
+    // supermemory.ts defaults SUPERMEMORY_API_KEY to 'local' when unset, so an
+    // env-var check would always return false for a default local setup.
+    let smReachable = false;
+    try {
+      await Promise.race([
+        getAll('__healthcheck__'),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), 2000)),
+      ]);
+      smReachable = true;
+    } catch {
+      smReachable = false;
+    }
+
+    if (!smReachable) {
       jsonResp(res, 404, {
         error: `No audit found for "${username}"`,
         hint: `Run the CLI first: hypocrisy ingest --file data/sample-events.json --user ${username}`,

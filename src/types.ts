@@ -13,6 +13,7 @@ export interface RejectionRecord {
   statedReason: string;
   constraintTags: string[]; // fixed vocabulary only
   link: string;
+  author: string;          // commenter login (c.user?.login ?? 'unknown')
 }
 
 export interface Topic {

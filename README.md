@@ -35,9 +35,32 @@ Full design: [implementation.md](implementation.md)
 
 ## Quick start
 
-Requirements: Node.js >= 18 and Supermemory Local running at `http://localhost:6767`.
+### Fastest path — one command
 
 ```bash
+npm install && npm run demo
+```
+
+This single command:
+1. Starts Supermemory Local (via Docker or `npx supermemory local` fallback)
+2. Waits for it to be healthy
+3. Ingests `data/sample-events.json` (18 events, 5 contradictory arcs)
+4. Runs the contradiction audit for `sample-dev`
+5. Starts the web UI at **http://localhost:8787**
+
+Requirements: Node.js ≥ 18. Docker is optional (used if available; falls back to `npx supermemory local`).
+
+---
+
+### Manual steps (understand what's happening)
+
+Requirements: Node.js ≥ 18 and Supermemory Local running at `http://localhost:6767`.
+
+```bash
+# Start Supermemory in a separate terminal
+npx supermemory local
+
+# Then, in this terminal:
 npm install
 
 # 1. Ingest the sample dataset (18 events, 5 contradictory arcs)

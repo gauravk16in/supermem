@@ -30,12 +30,38 @@ export function tagConstraints(text: string): string[] {
     .map(([tag]) => tag);
 }
 
+// Minimum-specificity gate for isOpinion (design choice: option 1 over --strict flag).
+// Require the matched statement to also contain at least one "technical noun" heuristic:
+// a word of >= 5 chars that is NOT in the hedge-word adjacency list below.
+// This significantly reduces false positives on real GitHub threads where "should",
+// "I think", "prefer" appear in nuanced technical discussion without being simple
+// opinion flip-flops that we can audit for consistency.
+const HEDGE_WORDS = new Set([
+  'think', 'maybe', 'probably', 'wonder', 'guess', 'seems', 'might', 'could', 'would',
+  'often', 'sometimes', 'usually', 'generally', 'simply', 'really', 'quite', 'those',
+  'these', 'there', 'their', 'other', 'which', 'where', 'about', 'after', 'before',
+  'again', 'every', 'being', 'doing', 'going', 'thing', 'stuff', 'place', 'point',
+  'great', 'small', 'large', 'first', 'still', 'while', 'since', 'until', 'right',
+  'wrong', 'clear', 'using', 'would', 'having', 'making', 'given', 'looks', 'feels',
+]);
+
+function hasTechnicalNoun(text: string): boolean {
+  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+  return words.some((w) => w.length >= 5 && !HEDGE_WORDS.has(w));
+}
+
 export function isOpinion(content: string): boolean {
   // Strip URLs first: link-only comments are not opinions, and Supermemory
   // treats URL-like content as a webpage to fetch/extract (fails on 404s).
   const withoutUrls = content.replace(/https?:\/\/\S+/g, '').trim();
   // Shorter threshold (25 chars) because maintainer decisions can be terse.
-  return withoutUrls.length >= 25 && OPINION_SIGNAL.test(withoutUrls);
+  // Both the opinion-signal regex AND the technical-noun gate must match to
+  // reduce false positives on generic "I think this is fine" comments.
+  return (
+    withoutUrls.length >= 25 &&
+    OPINION_SIGNAL.test(withoutUrls) &&
+    hasTechnicalNoun(withoutUrls)
+  );
 }
 
 export function isRejection(content: string): boolean {
@@ -144,6 +170,7 @@ export async function fromGitHubRepo(
         rejectedApproach: content.slice(0, 400),
         statedReason: content.slice(0, 400),
         constraintTags: tagConstraints(content),
+        author: c.user?.login ?? 'unknown',
       });
     }
   }

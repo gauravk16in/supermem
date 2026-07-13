@@ -197,6 +197,14 @@ function renderReport(report, isDemo = false) {
 
   if (!isDemo) {
     document.getElementById('demo-banner').style.display = 'none';
+  } else {
+    // Populate banner count from actual API data — no hardcoded numbers.
+    const contradictions = report.cards.filter((c) => c.verdict.verdict === 'contradiction').length;
+    const bannerCount = document.getElementById('demo-banner-count');
+    if (bannerCount) {
+      bannerCount.textContent =
+        `caught contradicting themselves on ${report.topicsJudged} topic${report.topicsJudged !== 1 ? 's' : ''} (${contradictions} contradiction${contradictions !== 1 ? 's' : ''})`;
+    }
   }
 }
 

@@ -271,6 +271,7 @@ async function ingestRejections(repo: string, rejections: RejectionRecord[]): Pr
           issueRef: r.issueRef,
           constraintTags: r.constraintTags.join(','),
           kind: 'rejection',
+          author: r.author,
         },
         customId({ content: r.statedReason, timestamp: r.timestamp }),
       );

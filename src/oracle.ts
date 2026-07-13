@@ -32,6 +32,7 @@ async function fetchIssueText(repo: string, ref: string): Promise<string> {
 export async function getVibeCheck(
   issueUrl: string,
   proposal: string,
+  maintainer?: string,  // optional: when set, filter rejections to this author only
 ): Promise<AlignmentVerdict> {
   const { repo, ref } = parseIssueUrl(issueUrl);
   const issueText = await fetchIssueText(repo, ref);
@@ -40,10 +41,26 @@ export async function getVibeCheck(
   // One container per repo, written and read with the SAME safeTag. Rejections
   // and opinions are discriminated by metadata.kind, never by separate tags.
   const tag = safeTag('repo', repo);
-  const memories = await searchContainer(tag, `${issueText}\n${proposal}`, 12).catch(() => []);
+  const memories = await searchContainer(tag, `${issueText}\n${proposal}`, 100).catch(() => []);
   const kindOf = (m: (typeof memories)[number]) =>
     m.metadata?.kind ?? (m.metadata?.constraintTags ? 'rejection' : 'opinion');
-  const rejMemories = memories.filter((m) => kindOf(m) === 'rejection');
+
+  let rejMemories = memories.filter((m) => kindOf(m) === 'rejection');
+
+  // When a specific maintainer is requested, narrow the rejection set to their
+  // decisions only. This enables "would THIS maintainer reject this?" rather than
+  // "has ANYONE in this repo ever said something rejection-shaped".
+  let maintainerFiltered = false;
+  if (maintainer) {
+    const filtered = rejMemories.filter((m) => m.metadata?.author === maintainer);
+    if (filtered.length > 0) {
+      rejMemories = filtered;
+      maintainerFiltered = true;
+    }
+    // If no records match, fall back to the full set with a note in the prescreen.
+    console.error(`[oracle] maintainer filter "${maintainer}": ${filtered.length} of ${memories.filter(m => kindOf(m) === 'rejection').length} rejections matched`);
+  }
+
   const opMemories = memories.filter((m) => kindOf(m) === 'opinion').slice(0, 5);
 
   // Diagnostics on stderr: stdout must stay clean for MCP protocol / JSON output.
@@ -59,6 +76,7 @@ export async function getVibeCheck(
     statedReason: m.content,
     constraintTags: (m.metadata?.constraintTags ?? '').split(',').filter(Boolean),
     link: m.metadata?.link ?? '',
+    author: m.metadata?.author ?? 'unknown',
   }));
 
   const opinions: Event[] = opMemories.map((m) => ({
@@ -74,13 +92,18 @@ export async function getVibeCheck(
   const matchedRejections = precedents.filter((r) =>
     r.constraintTags.some((t) => proposalTags.includes(t)),
   );
+  const maintainerNote = maintainerFiltered
+    ? ` (filtered to @${maintainer}'s decisions only)`
+    : maintainer
+      ? ` (maintainer filter @${maintainer} applied but no matching records found; using full pool)`
+      : '';
   const prescreen = {
     matchedTags: proposalTags,
     matchedRejections,
     summary:
       matchedRejections.length > 0
-        ? `Heuristic pre-screen: proposal tagged [${proposalTags.join(', ')}]; ${matchedRejections.length} historical rejection(s) share these constraint tags.`
-        : `Heuristic pre-screen: proposal tagged [${proposalTags.join(', ') || 'none'}]; no constraint-tag overlap with historical rejections.`,
+        ? `Heuristic pre-screen${maintainerNote}: proposal tagged [${proposalTags.join(', ')}]; ${matchedRejections.length} historical rejection(s) share these constraint tags.`
+        : `Heuristic pre-screen${maintainerNote}: proposal tagged [${proposalTags.join(', ') || 'none'}]; no constraint-tag overlap with historical rejections.`,
   };
 
   return (await judge({
