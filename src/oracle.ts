@@ -17,7 +17,7 @@ async function fetchIssueText(repo: string, ref: string): Promise<string> {
     const res = await fetch(`https://api.github.com/repos/${repo}/issues/${ref}`, {
       headers: {
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'hypocrisy-auditor',
+        'User-Agent': 'receipts',
         ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
       },
     });

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# demo.sh — One-command demo setup for Hypocrisy Auditor
+# demo.sh — One-command demo setup for Receipts
 # Usage: npm run demo
 #
 # What this does:
@@ -7,7 +7,6 @@
 #   2. Wait for it to pass its healthcheck (up to 60s)
 #   3. Ingest the sample dataset (18 events)
 #   4. Run the contradiction audit for sample-dev
-#   5. Start the web server at http://localhost:8787
 set -euo pipefail
 
 GREEN='\033[38;2;61;220;132m'
@@ -20,7 +19,7 @@ ok()  { echo -e "${GREEN}✔${RESET}  $1"; }
 warn(){ echo -e "${AMBER}⚠${RESET}  $1"; }
 
 echo ""
-log "Starting Hypocrisy Auditor demo…"
+log "Starting Receipts demo…"
 echo ""
 
 # ── 1. Bring up Supermemory ──────────────────────────────────────────────────
@@ -73,7 +72,5 @@ log "Running contradiction audit for sample-dev…"
 npx tsx src/cli.ts audit sample-dev
 echo ""
 
-# ── 4. Start web server ──────────────────────────────────────────────────────
-ok "Demo ready!  Opening web UI at ${GREEN}http://localhost:8787${RESET}"
-echo ""
-npx tsx src/server.ts
+ok "Demo complete!"
+echo -e "To view the documentation site, run: ${ACCENT}npm run web:dev${RESET}\n"

@@ -1,4 +1,4 @@
-# Hypocrisy Auditor — one-command demo setup
+# Receipts — one-command demo setup
 #
 # NOTE: Supermemory does not publish an official Docker image.
 # The canonical local-run method is `npx supermemory local` (binary-based,
@@ -13,7 +13,7 @@
 services:
   supermemory:
     image: node:20-slim
-    container_name: hypocrisy-supermemory
+    container_name: receipts-supermemory
     working_dir: /supermemory-data
     # Run supermemory local in non-interactive mode. The binary auto-creates
     # .supermemory/ in the working dir and prints its API key on first boot.
@@ -40,4 +40,4 @@ services:
 
 volumes:
   supermemory-data:
-    name: hypocrisy-supermemory-data
+    name: receipts-supermemory-data

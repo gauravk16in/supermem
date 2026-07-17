@@ -47,6 +47,7 @@ export async function runAudit(username: string): Promise<AuditReport> {
   };
 
   mkdirSync('out', { recursive: true });
-  writeFileSync(`out/audit-${username}.json`, JSON.stringify(report, null, 2));
+  const safeFilename = username.replace(/\//g, '-');
+  writeFileSync(`out/audit-${safeFilename}.json`, JSON.stringify(report, null, 2));
   return report;
 }

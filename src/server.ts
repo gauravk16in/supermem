@@ -81,8 +81,8 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
     if (!smReachable) {
       jsonResp(res, 404, {
         error: `No audit found for "${username}"`,
-        hint: `Run the CLI first: hypocrisy ingest --file data/sample-events.json --user ${username}`,
-        cli_command: `hypocrisy ingest --file data/sample-events.json --user ${username} && hypocrisy audit ${username}`,
+        hint: `Run the CLI first: receipts ingest --file data/sample-events.json --user ${username}`,
+        cli_command: `receipts ingest --file data/sample-events.json --user ${username} && receipts audit ${username}`,
       });
       return;
     }
@@ -139,5 +139,5 @@ server.listen(PORT, () => {
   const green  = '\x1b[38;2;61;220;132m';
   const accent = '\x1b[38;2;124;108;255m';
   const reset  = '\x1b[0m';
-  console.log(`\n  ${accent}\u2736${reset}  Hypocrisy Auditor UI: ${green}http://localhost:${PORT}${reset}\n`);
+  console.log(`\n  ${accent}✱${reset}  Receipts API Server: ${green}http://localhost:${PORT}${reset}\n`);
 });

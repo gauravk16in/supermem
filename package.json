@@ -1,9 +1,9 @@
 {
-  "name": "hypocrisy-auditor",
+  "name": "receipts",
   "version": "0.1.0",
-  "description": "Maintainer Alignment & Consistency Engine on Supermemory Local",
+  "description": "The decision history of your codebase.",
   "type": "module",
-  "bin": { "hypocrisy": "dist/cli.js" },
+  "bin": { "receipts": "dist/cli.js" },
   "scripts": {
     "build": "tsc",
     "ingest": "tsx src/cli.ts ingest",
@@ -12,7 +12,11 @@
     "serve": "tsx src/server.ts",
     "mcp": "tsx src/mcp-server.ts",
     "test": "tsx --test src/topics.test.ts",
-    "demo": "bash demo.sh"
+    "demo": "bash demo.sh",
+    "web:install": "cd web && npm install",
+    "web:dev": "cd web && npm run dev",
+    "web:build": "cd web && npm run build",
+    "web:preview": "cd web && npm run preview"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
