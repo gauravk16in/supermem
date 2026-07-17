@@ -94,7 +94,7 @@ const GH = 'https://api.github.com';
 function ghHeaders(): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'hypocrisy-auditor',
+    'User-Agent': 'receipts',
   };
   if (process.env.GITHUB_TOKEN) h.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   return h;

@@ -1,6 +1,6 @@
 # Implementation Plan: Maintainer Alignment & Consistency Engine
 
-Dual-mode evolution of the **Hypocrisy Auditor**, built on **Supermemory Local** (`http://localhost:6767`).
+Dual-mode evolution of **Receipts**, built on **Supermemory Local** (`http://localhost:6767`).
 
 - **Mode A — Audit ("Gotcha" analyzer):** detect historical reversals/hypocrisy from public GitHub statements.
 - **Mode B — Alignment ("Vibe Check" engine):** predict whether a proposed change will be accepted, based on maintainer rejection history and constraints stored in memory.
@@ -19,7 +19,7 @@ Dual-mode evolution of the **Hypocrisy Auditor**, built on **Supermemory Local**
                                   ▼
               ┌───────────────────────────────────────┐
               │ SYNC ENGINE (CLI)                     │
-              │  npx hypocrisy ingest --github <tgt>  │
+              │  receipts ingest --github <tgt>       │
               │  ─ normalizer: source → Event         │
               │  ─ opinion-signal filter              │
               │  ─ rejection-signal extractor         │
@@ -67,7 +67,7 @@ Dual-mode evolution of the **Hypocrisy Auditor**, built on **Supermemory Local**
 ## 2. Repository Layout
 
 ```
-hypocrisy-auditor/
+receipts/
 ├── src/
 │   ├── types.ts          # Event, Topic, Pair, RejectionRecord, Verdict union
 │   ├── normalizer.ts     # json + github adapters, opinion & rejection extractors
@@ -195,15 +195,15 @@ Serves `web/` and `out/`. Adds `POST /api/vibe-check` calling `oracle.ts` direct
 ### 3.10 `cli.ts`
 
 ```
-npx hypocrisy ingest --github <username|owner/repo>   # repo form triggers rejection extraction
-npx hypocrisy ingest --file data/sample-events.json
-npx hypocrisy audit <username>
-npx hypocrisy vibe-check <issue_url> --proposal <file|->   # stdin supported
+receipts ingest --github <username|owner/repo>   # repo form triggers rejection extraction
+receipts ingest --file data/sample-events.json
+receipts audit <username>
+receipts check <issue_url> --proposal <file|->   # stdin supported
 ```
 
 ### 3.11 `web/` (no framework)
 
-- **Audit Tab:** Hypocrisy Score header (contradictions/topics, deterministic math), Earlier/Later cards with `CONTRADICTION` (red) / `EVOLVED` (amber) stamps, CSS stamp-slam animation, links to real GitHub comments, quip line, share-as-text button.
+- **Audit Tab:** Score header (contradictions/topics, deterministic math), Earlier/Later cards with `CONTRADICTION` (red) / `EVOLVED` (amber) stamps, CSS stamp-slam animation, links to real GitHub comments, quip line, share-as-text button.
 - **Alignment Tab:** issue URL field + proposal textarea → `POST /api/vibe-check` → approval-probability gauge, verdict stamp (`LIKELY MERGED` / `NEEDS REWORK` / `DEAD ON ARRIVAL`), reasoning bullets each linked to precedent, `alternative_suggestion` callout, and a visible low-confidence badge when `evidence_count < 2` or `engine === 'heuristic_fallback'`.
 
 ---
@@ -380,7 +380,7 @@ The prompt reduces hallucination; the runtime validator in `judge.ts` eliminates
 ## 8. Demo Sequence (4 minutes)
 
 1. **Hook (30s):** the API Dash story — a "no new dependencies" constraint that lived only in the maintainer's head; the eventual fix used a transitively available package, kept in the Previewer layer. "Projects have memory. People don't. We built the mirror."
-2. **Ingest (45s):** `npx hypocrisy ingest --github <target>` live in the terminal; show event counts filling the Supermemory container.
-3. **Audit (45s):** `npx hypocrisy audit <username>` → open Audit tab → Hypocrisy Score animates, first card stamps `CONTRADICTION` with real linked GitHub quotes.
+2. **Ingest (45s):** `receipts ingest <target>` live in the terminal; show event counts filling the Supermemory container.
+3. **Audit (45s):** `receipts audit <username>` → open Audit tab → Score animates, first card stamps `CONTRADICTION` with real linked GitHub quotes.
 4. **Vibe Check (90s):** paste a deliberately doomed proposal ("add a new dependency, refactor the model layer") into the Alignment tab → `DEAD ON ARRIVAL`, reasoning cites the real rejection precedents, `alternative_suggestion` proposes the constraint-respecting fix.
 5. **Safety net (30s):** prepared sample persona whose arc is the API Dash saga itself, plus the heuristic fallback guarantees output with no LLM. Close: "Supermemory remembered the constraint. The contributor didn't have to."

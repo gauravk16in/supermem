@@ -79,8 +79,7 @@ Labels (enum, verbatim):
 Scoring: alignment_score must be consistent with the label:
 likely_accepted >= 0.7, needs_rework 0.35-0.7, likely_rejected <= 0.35.
 
-Insufficient-evidence output (fewer than 2 relevant evidence items):
-{"alignment_score":0.5,"predicted_verdict":"needs_rework","reasoning":[{"point":"Insufficient precedent history for this repository; verdict is a default, not a prediction."}],"alternative_suggestion":""}
+If the provided evidence is completely unrelated to the proposal, you MUST still return a valid JSON predicting the outcome. In this case, lean towards "needs_rework" with a score of 0.5, and clearly state in the reasoning that the historical precedents do not cover the topics in the proposal.
 
 alternative_suggestion rules: exactly one concrete reformulation that
 satisfies every violated constraint cited in reasoning; must not introduce
@@ -141,12 +140,13 @@ function parseAudit(raw: string): AuditVerdict | null {
 }
 
 function parseAlignment(raw: string, evidenceCount: number): AlignmentVerdict | null {
+  const clean = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
   try {
-    const v = JSON.parse(raw.trim());
-    if (!['likely_accepted', 'needs_rework', 'likely_rejected'].includes(v.predicted_verdict)) return null;
-    if (typeof v.alignment_score !== 'number' || v.alignment_score < 0 || v.alignment_score > 1) return null;
-    if (!Array.isArray(v.reasoning) || v.reasoning.length > 4) return null;
-    if (typeof v.alternative_suggestion !== 'string') return null;
+    const v = JSON.parse(clean);
+    if (!['likely_accepted', 'needs_rework', 'likely_rejected'].includes(v.predicted_verdict)) throw new Error('Invalid predicted_verdict');
+    if (typeof v.alignment_score !== 'number' || v.alignment_score < 0 || v.alignment_score > 1) throw new Error('Invalid alignment_score');
+    if (!Array.isArray(v.reasoning) || v.reasoning.length > 4) throw new Error('Invalid reasoning array');
+    if (typeof v.alternative_suggestion !== 'string') throw new Error('Invalid alternative_suggestion');
     return {
       mode: 'alignment',
       alignment_score: v.alignment_score,
@@ -156,7 +156,8 @@ function parseAlignment(raw: string, evidenceCount: number): AlignmentVerdict | 
       evidence_count: evidenceCount,
       engine: 'llm',
     };
-  } catch {
+  } catch (err) {
+    console.error(`\n[debug] LLM parse failed: ${(err as Error).message}\n[debug] Raw output:\n${raw}\n`);
     return null;
   }
 }

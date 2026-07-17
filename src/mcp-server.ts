@@ -4,7 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { getVibeCheck } from './oracle.js';
 
-const server = new McpServer({ name: 'hypocrisy-alignment-oracle', version: '0.1.0' });
+const server = new McpServer({ name: 'receipts-alignment-oracle', version: '0.1.0' });
 
 server.registerTool(
   'get_vibe_check',
