@@ -15,6 +15,7 @@ import {
 import { addMemory, safeTag } from './supermemory.js';
 import { runAudit } from './auditor.js';
 import { getVibeCheck } from './oracle.js';
+import { prepareIssue } from './issue-pipeline.js';
 import type { Event, RejectionRecord } from './types.js';
 
 // ─── ANSI Color Palette ────────────────────────────────────────────────────────
@@ -78,6 +79,7 @@ function showHelp(): void {
     ${C.cyan}receipts audit${C.reset} ${C.ink}<username>${C.reset}         ${C.muted}audit a GitHub user's opinions${C.reset}
     ${C.cyan}receipts check${C.reset} ${C.ink}<issue-url>${C.reset}        ${C.muted}vibe-check a proposal against a repo${C.reset}
     ${C.cyan}receipts ingest${C.reset} ${C.ink}<username|repo>${C.reset}   ${C.muted}load GitHub history into memory${C.reset}
+    ${C.cyan}receipts prepare-issue${C.reset} ${C.ink}<owner/repo> <issue-id>${C.reset} ${C.muted}prepare issue context files${C.reset}
 
   ${C.muted}VERDICTS${C.reset}
     ${C.red}● CONTRADICTION${C.reset}   position reversed completely
@@ -292,6 +294,35 @@ async function cmdAudit(username: string): Promise<void> {
   console.log(`\n  ${C.green}✔${C.reset}  Saved to ${C.accent}out/audit-${safeFilename}.json${C.reset}\n`);
 }
 
+async function cmdPrepareIssue(repo: string, issueId?: string): Promise<void> {
+  if (!repo || !issueId) {
+    console.error(`\n  ${C.red}✖${C.reset}  Provide a GitHub repo and issue number.\n`);
+    console.error(`  ${C.cyan}receipts prepare-issue${C.reset} ${C.muted}<owner/repo> <issue-id>${C.reset}\n`);
+    process.exit(1);
+  }
+
+  const parsedId = Number(issueId);
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    console.error(`\n  ${C.red}✖${C.reset}  Issue ID must be a positive integer.\n`);
+    process.exit(1);
+  }
+
+  section('Preparing issue context');
+  console.log(`  ${C.muted}Repository:${C.reset} ${C.ink}${repo}${C.reset}`);
+  console.log(`  ${C.muted}Issue:${C.reset}      ${C.ink}#${parsedId}${C.reset}\n`);
+
+  const spinner = createSpinner('Fetching issue context');
+  try {
+    const result = await prepareIssue(repo, parsedId);
+    spinner.stop(`Prepared issue context${result.storedInSupermemory ? ` • stored in Supermemory` : ''}`);
+    console.log(`\n  ${C.green}✔${C.reset}  Wrote ${C.accent}issue_${parsedId}.json${C.reset} and ${C.accent}agent_instruct.md${C.reset}\n`);
+  } catch (err) {
+    spinner.stop();
+    console.error(`\n  ${C.red}✖${C.reset}  ${(err as Error).message.slice(0, 240)}\n`);
+    process.exit(1);
+  }
+}
+
 async function cmdCheck(issueUrl: string, proposal?: string): Promise<void> {
   if (!issueUrl) {
     console.error(`\n  ${C.red}✖${C.reset}  Provide a GitHub issue URL.\n`);
@@ -417,6 +448,8 @@ if (!cmd || cmd === '--help' || cmd === '-h') {
   await cmdAudit(arg1);
 } else if (cmd === 'check' || cmd === 'vibe-check') {
   await cmdCheck(arg1, arg2);
+} else if (cmd === 'prepare-issue') {
+  await cmdPrepareIssue(arg1, arg2);
 } else if (cmd === 'ingest') {
   // Support both: `receipts ingest <target>` and legacy `--github <target>`
   const ghFlag = process.argv.indexOf('--github');
