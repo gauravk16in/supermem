@@ -14,6 +14,7 @@ import {
 import { addMemory, safeTag } from './supermemory.js';
 import { runAudit } from './auditor.js';
 import { getVibeCheck } from './oracle.js';
+import { prepareIssue } from './issue-pipeline.js';
 import type { Event, RejectionRecord } from './types.js';
 
 // ─── ANSI Color Palette (matches web UI) ─────────────────────────────────────
@@ -58,7 +59,7 @@ const LOGO_LEFT = [
 
 const LOGO_RIGHT = [
   '',
-  `  ${C.accent}${C.bold}Hypocrisy Auditor${C.reset}`,
+  `  ${C.accent}${C.bold}Receipts${C.reset}`,
   `  ${C.muted}Projects have memory.${C.reset}`,
   `  ${C.muted}People don't.${C.reset}`,
   `  ${C.muted}We built the mirror.${C.reset}`,
@@ -69,11 +70,11 @@ const LOGO_RIGHT = [
   '',
   `  ${C.ink}Get started${C.reset}`,
   '',
-  `  ${C.green}>${C.reset} ${C.cyan}hypocrisy ingest${C.reset} ${C.muted}--github <user>${C.reset}`,
-  `    ${C.muted}hypocrisy audit <user>${C.reset}`,
-  `    ${C.muted}hypocrisy vibe-check <url>${C.reset}`,
+  `  ${C.green}>${C.reset} ${C.cyan}receipts ingest${C.reset} ${C.muted}--github <user>${C.reset}`,
+  `    ${C.muted}receipts audit <user>${C.reset}`,
+  `    ${C.muted}receipts vibe-check <url>${C.reset}`,
   '',
-  `  ${C.muted}view all commands: ${C.accent}hypocrisy --help${C.reset}`,
+  `  ${C.muted}view all commands: ${C.accent}receipts --help${C.reset}`,
 ];
 
 function showWelcome(): void {
@@ -95,11 +96,11 @@ function showHelp(): void {
   const dim = (s: string) => `${C.muted}${s}${C.reset}`;
 
   console.log(`
-${h('HYPOCRISY AUDITOR')} ${dim(`v${VERSION}`)}
+${h('RECEIPTS')} ${dim(`v${VERSION}`)}
 ${dim('Maintainer Alignment & Consistency Engine')}
 
 ${h('USAGE')}
-  ${cmd('hypocrisy')} ${flag('<command>')} ${dim('[options]')}
+  ${cmd('receipts')} ${flag('<command>')} ${dim('[options]')}
 
 ${h('COMMANDS')}
 
@@ -112,24 +113,30 @@ ${h('COMMANDS')}
     ${flag('--user')}   ${dim('<name>')}           Tag events to this username (with --file)
 
     ${dim('Examples:')}
-      ${C.ink}hypocrisy ingest --github torvalds${C.reset}
-      ${C.ink}hypocrisy ingest --github torvalds/linux${C.reset}
-      ${C.ink}hypocrisy ingest --file data/sample-events.json --user sample-dev${C.reset}
+      ${C.ink}receipts ingest --github torvalds${C.reset}
+      ${C.ink}receipts ingest --github torvalds/linux${C.reset}
+      ${C.ink}receipts ingest --file data/sample-events.json --user sample-dev${C.reset}
 
   ${cmd('audit')} ${flag('<username>')}
     ${dim('Run the consistency audit for a user. Produces a JSON report')}
     ${dim('in out/audit-<username>.json and prints a verdict summary.')}
 
     ${dim('Example:')}
-      ${C.ink}hypocrisy audit sample-dev${C.reset}
+      ${C.ink}receipts audit sample-dev${C.reset}
 
   ${cmd('vibe-check')} ${flag('<issue_url>')} ${flag('--proposal')} ${dim('<file|->')}
     ${dim('Predict whether a PR/issue proposal will be accepted')}
     ${dim('by the repo maintainers, based on their rejection history.')}
 
     ${dim('Examples:')}
-      ${C.ink}hypocrisy vibe-check https://github.com/org/repo/issues/42 --proposal ./my-rfc.md${C.reset}
-      ${C.ink}echo "Add a new CLI flag" | hypocrisy vibe-check <url> --proposal -${C.reset}
+      ${C.ink}receipts vibe-check https://github.com/org/repo/issues/42 --proposal ./my-rfc.md${C.reset}
+      ${C.ink}echo "Add a new CLI flag" | receipts vibe-check <url> --proposal -${C.reset}
+
+  ${cmd('prepare-issue')} ${flag('<owner/repo>')} ${flag('<issue_id>')}
+    ${dim('Prepare repository context for issue implementation.')}
+
+    ${dim('Example:')}
+      ${C.ink}npx tsx src/cli.ts prepare-issue foss42/apidash 123${C.reset}
 
 ${h('ENV VARS')}
   ${flag('LLM_BASE_URL')}    ${dim('OpenAI-compatible base URL (e.g. http://localhost:11434/v1)')}
@@ -343,12 +350,12 @@ if (cmd === 'ingest') {
     }
     console.log();
     await ingestEvents(events);
-    console.log(`\n  ${C.green}${C.bold}Done!${C.reset} Run: ${C.cyan}hypocrisy audit ${gh}${C.reset}\n`);
+    console.log(`\n  ${C.green}${C.bold}Done!${C.reset} Run: ${C.cyan}receipts audit ${gh}${C.reset}\n`);
 
   } else {
     console.error(`\n  ${C.red}✖${C.reset}  Missing required option.\n`);
-    console.error(`  Usage: ${C.cyan}hypocrisy ingest${C.reset} ${C.muted}--github <username|owner/repo>${C.reset}`);
-    console.error(`         ${C.cyan}hypocrisy ingest${C.reset} ${C.muted}--file <events.json> [--user <name>]${C.reset}\n`);
+    console.error(`  Usage: ${C.cyan}receipts ingest${C.reset} ${C.muted}--github <username|owner/repo>${C.reset}`);
+    console.error(`         ${C.cyan}receipts ingest${C.reset} ${C.muted}--file <events.json> [--user <name>]${C.reset}\n`);
     process.exit(1);
   }
 
@@ -356,7 +363,7 @@ if (cmd === 'ingest') {
   const username = process.argv[3];
   if (!username) {
     console.error(`\n  ${C.red}✖${C.reset}  Missing username.\n`);
-    console.error(`  Usage: ${C.cyan}hypocrisy audit${C.reset} ${C.muted}<username>${C.reset}\n`);
+    console.error(`  Usage: ${C.cyan}receipts audit${C.reset} ${C.muted}<username>${C.reset}\n`);
     process.exit(1);
   }
 
@@ -390,9 +397,9 @@ if (cmd === 'ingest') {
   if (report.topicsJudged === 0) {
     console.log(`\n  ${C.amber}⚠${C.reset}  ${C.ink}No comparable statements found for ${C.accent}${username}${C.reset}.`);
     console.log(`\n  ${C.muted}Did you ingest first? Try:${C.reset}`);
-    console.log(`  ${C.cyan}hypocrisy ingest --file data/sample-events.json --user ${username}${C.reset}`);
+    console.log(`  ${C.cyan}receipts ingest --file data/sample-events.json --user ${username}${C.reset}`);
     console.log(`  ${C.muted}or${C.reset}`);
-    console.log(`  ${C.cyan}hypocrisy ingest --github ${username}${C.reset}\n`);
+    console.log(`  ${C.cyan}receipts ingest --github ${username}${C.reset}\n`);
     process.exit(0);
   }
 
@@ -418,6 +425,49 @@ if (cmd === 'ingest') {
 
   console.log(`\n  ${C.green}✔${C.reset}  Report saved to ${C.accent}out/audit-${username}.json${C.reset}`);
   console.log(`  ${C.muted}    Open the web UI to view cards + export PNG: ${C.accent}npm run serve${C.reset}\n`);
+
+} else if (cmd === 'prepare-issue') {
+  const repo = process.argv[3];
+  const issueIdString = process.argv[4];
+  const issueId = Number(issueIdString);
+
+  if (!repo || !issueIdString || Number.isNaN(issueId)) {
+    console.error(`\n  ${C.red}✖${C.reset}  Missing or invalid arguments.\n`);
+    console.error(`  Usage: ${C.cyan}npx tsx src/cli.ts prepare-issue${C.reset} ${C.muted}<owner/repo>${C.reset} ${C.muted}<issue_id>${C.reset}\n`);
+    process.exit(1);
+  }
+
+  section(`Prepare issue: ${repo}#${issueId}`);
+  const spinner = createSpinner('Preparing issue context');
+  let prepareResult;
+  try {
+    prepareResult = await prepareIssue(repo, issueId);
+  } catch (err) {
+    spinner.stop();
+    const message = (err as Error).message;
+    if (message.includes('not found')) {
+      console.error(`\n  ${C.red}✖${C.reset}  ${C.ink}${message}${C.reset}\n`);
+      process.exit(1);
+    }
+    if (message.includes('GitHub')) {
+      console.error(`\n  ${C.red}✖${C.reset}  Failed to fetch GitHub issue: ${C.ink}${message}${C.reset}\n`);
+      process.exit(1);
+    }
+    console.error(`\n  ${C.red}✖${C.reset}  ${C.ink}${message}${C.reset}\n`);
+    process.exit(1);
+  }
+  spinner.stop('Ready for implementation agent');
+  console.log(`\n  ${C.green}✔${C.reset} Repository guidelines loaded`);
+  console.log(`  ${C.green}✔${C.reset} Repository memory ready`);
+  console.log(`  ${C.green}✔${C.reset} GitHub issue fetched`);
+  console.log(`  ${C.green}✔${C.reset} Issue analyzed`);
+  console.log(`  ${C.green}✔${C.reset} issue_${issueId}.json generated`);
+  console.log(`  ${C.green}✔${C.reset} agent_instruct.md generated`);
+  if (prepareResult?.storedInSupermemory) {
+    console.log(`  ${C.green}✔${C.reset} Stored in Supermemory\n`);
+  } else {
+    console.log(`  ${C.amber}⚠${C.reset}  Supermemory storage failed; local artifacts generated successfully\n`);
+  }
 
 } else if (cmd === 'vibe-check') {
   const issueUrl = process.argv[3];
@@ -502,7 +552,7 @@ if (cmd === 'ingest') {
     console.log(`  ${C.amber}⚠${C.reset}  ${C.muted}Low confidence — sparse precedent history. Ingest the repo first:${C.reset}`);
     const repoMatch = issueUrl.match(/github\.com\/([^/]+\/[^/]+)\//);
     const repo = repoMatch ? repoMatch[1] : '<owner/repo>';
-    console.log(`  ${C.cyan}hypocrisy ingest --github ${repo}${C.reset}\n`);
+    console.log(`  ${C.cyan}receipts ingest --github ${repo}${C.reset}\n`);
   }
 
   section('Reasoning');
@@ -521,6 +571,6 @@ if (cmd === 'ingest') {
 } else {
   showWelcome();
   console.error(`  ${C.red}✖${C.reset}  Unknown command: ${C.ink}${cmd}${C.reset}\n`);
-  console.error(`  Run ${C.cyan}hypocrisy --help${C.reset} to see all available commands.\n`);
+  console.error(`  Run ${C.cyan}receipts --help${C.reset} to see all available commands.\n`);
   process.exit(1);
 }

@@ -134,7 +134,7 @@ function renderReport(report, isDemo = false) {
     const user = report?.username ?? document.getElementById('audit-user').value.trim();
     document.getElementById('empty-state').classList.remove('hidden');
     document.getElementById('empty-cmd').textContent =
-      `hypocrisy ingest --file data/sample-events.json --user ${user}`;
+      `receipts ingest --file data/sample-events.json --user ${user}`;
     return;
   }
 
@@ -238,7 +238,7 @@ async function exportCardPng(cardEl, topic) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `hypocrisy-${topic.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.png`;
+      a.download = `receipts-${topic.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.png`;
       a.click();
       URL.revokeObjectURL(url);
     }, 'image/png');
@@ -377,7 +377,7 @@ document.getElementById('vibe-form').addEventListener('submit', async (e) => {
     const match = issueUrl.match(/github\.com\/([^/]+\/[^/]+)\//);
     const repo  = match ? match[1] : '<owner/repo>';
     document.getElementById('vibe-empty-cmd').textContent =
-      `hypocrisy ingest --github ${repo}`;
+      `receipts ingest --github ${repo}`;
   }
 
   // Reasoning

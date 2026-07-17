@@ -136,19 +136,30 @@ export async function fetchRepositoryGuidelines(repo: string): Promise<Repositor
     const raw = JSON.stringify(repoGuidelines, null, 2);
     const container = `${safeTag('repo', repo)}_repository_guidelines`;
     const customId = `${normalizeRepo(repo)}_guidelines`;
-    await addMemory(container, raw, { source: 'repository_guidelines', repository: repo }, customId);
+    try {
+      await addMemory(container, raw, { source: 'repository_guidelines', repository: repo }, customId);
+    } catch (err) {
+      console.warn(`Warning: Failed storing repository guidelines in Supermemory for ${repo}: ${(err as Error).message}`);
+    }
   }
   return repoGuidelines;
 }
 
 export async function loadRepositoryGuidelines(repo: string): Promise<RepositoryGuidelines | null> {
   const container = `${safeTag('repo', repo)}_repository_guidelines`;
-  const memories = await getAll(container);
+  let memories;
+  try {
+    memories = await getAll(container);
+  } catch (err) {
+    console.warn(`Warning: Supermemory unavailable when loading repository guidelines for ${repo}: ${(err as Error).message}`);
+    return null;
+  }
   const found = memories.find((m) => m.metadata?.source === 'repository_guidelines');
   if (!found) return null;
   try {
     return JSON.parse(found.content) as RepositoryGuidelines;
-  } catch {
+  } catch (err) {
+    console.warn(`Warning: Could not parse stored guidelines for ${repo}: ${(err as Error).message}`);
     return null;
   }
 }

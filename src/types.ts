@@ -100,3 +100,26 @@ export interface RepositoryGuidelines {
   issueTemplates: string[];
   prTemplates: string[];
 }
+
+export interface IssueCommentData {
+  id: number;
+  author: string;
+  body: string;
+  createdAt: string;
+  isMaintainer: boolean;
+}
+
+export interface RepositoryIssue {
+  repository: string;
+  issueId: number;
+  title: string;
+  description: string;
+  labels: string[];
+  assignees: string[];
+  milestone: string;
+  url: string;
+  createdAt: string;
+  state: string;
+  comments: IssueCommentData[];
+  maintainerReplies: IssueCommentData[];
+}

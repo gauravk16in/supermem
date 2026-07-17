@@ -1,9 +1,9 @@
 {
-  "name": "hypocrisy-auditor",
+  "name": "receipts",
   "version": "0.1.0",
   "description": "Maintainer Alignment & Consistency Engine on Supermemory Local",
   "type": "module",
-  "bin": { "hypocrisy": "dist/cli.js" },
+  "bin": { "receipts": "dist/cli.js", "hypocrisy": "dist/cli.js" },
   "scripts": {
     "build": "tsc",
     "ingest": "tsx src/cli.ts ingest",

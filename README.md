@@ -1,11 +1,11 @@
-# The Hypocrisy Auditor
+# Receipts
 ### Maintainer Alignment & Consistency Engine
 
 > Projects have memory. People don't. We built the mirror.
 
 A dual-mode tool built on **[Supermemory Local](http://localhost:6767)** that turns public GitHub history into actionable project memory:
 
-- **Audit Mode (the "Gotcha" analyzer)** — ingests a person's public statements over time and detects contradictions between earlier and later claims, rendered as playful "Earlier vs Later" cards with a Hypocrisy Score.
+- **Audit Mode (the "Gotcha" analyzer)** — ingests a person's public statements over time and detects contradictions between earlier and later claims, rendered as playful "Earlier vs Later" cards with a Receipts Score.
 - **Alignment Mode (the "Vibe Check" engine)** — a proactive Maintainer Simulator. Paste a proposed change and get a **Maintainer Approval Probability** predicted from past rejection patterns, implicit tribal knowledge, and architectural constraints stored in memory.
 
 ## Why
@@ -45,6 +45,10 @@ npx tsx src/cli.ts ingest --file data/sample-events.json --user sample-dev
 
 # 2. Run the audit
 npx tsx src/cli.ts audit sample-dev
+
+# 3. Use the Receipts CLI directly
+receipts ingest --file data/sample-events.json --user sample-dev
+receipts audit sample-dev
 
 # 3. Open the UI
 npx tsx src/server.ts        # http://localhost:8787
