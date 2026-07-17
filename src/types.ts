@@ -79,3 +79,24 @@ export interface AuditReport {
   topicsJudged: number;
   cards: { pair: Pair; verdict: AuditVerdict }[];
 }
+
+export interface RepositoryGuidelineFile {
+  path: string;
+  content: string;
+}
+
+export interface RepositoryGuidelines {
+  repository: string;
+  files: RepositoryGuidelineFile[];
+  contributionRules: string[];
+  codingConventions: string[];
+  testingRequirements: string[];
+  prRequirements: string[];
+  branchNaming: string[];
+  commitConventions: string[];
+  maintainerInstructions: string[];
+  doNotRules: string[];
+  architecturalConstraints: string[];
+  issueTemplates: string[];
+  prTemplates: string[];
+}

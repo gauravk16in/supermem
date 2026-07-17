@@ -65,7 +65,7 @@ export function fromJsonFile(path: string, author: string): Event[] {
 
 const GH = 'https://api.github.com';
 
-function ghHeaders(): Record<string, string> {
+export function ghHeaders(): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'hypocrisy-auditor',
@@ -74,7 +74,7 @@ function ghHeaders(): Record<string, string> {
   return h;
 }
 
-async function gh<T>(path: string): Promise<T> {
+export async function gh<T>(path: string): Promise<T> {
   const res = await fetch(`${GH}${path}`, { headers: ghHeaders() });
   if (!res.ok) throw new Error(`GitHub ${path} -> ${res.status}`);
   return res.json() as Promise<T>;
