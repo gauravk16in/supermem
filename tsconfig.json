@@ -10,5 +10,16 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/cli.ts",
+    "src/server.ts",
+    "src/oracle.ts",
+    "src/normalizer.ts",
+    "src/supermemory.ts",
+    "src/topics.ts",
+    "src/judge.ts",
+    "src/mcp-server.ts",
+    "src/types.ts",
+    "src/auditor.ts"
+  ]
 }

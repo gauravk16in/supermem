@@ -3,29 +3,41 @@
   "version": "0.1.0",
   "description": "The decision history of your codebase.",
   "type": "module",
-  "bin": { "receipts": "dist/cli.js" },
+  "bin": {
+    "receipts": "dist/cli.js"
+  },
   "scripts": {
-    "build": "tsc",
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
     "ingest": "tsx src/cli.ts ingest",
     "audit": "tsx src/cli.ts audit",
     "vibe-check": "tsx src/cli.ts vibe-check",
     "serve": "tsx src/server.ts",
     "mcp": "tsx src/mcp-server.ts",
     "test": "tsx --test src/topics.test.ts",
-    "demo": "bash demo.sh",
-    "web:install": "cd web && npm install",
-    "web:dev": "cd web && npm run dev",
-    "web:build": "cd web && npm run build",
-    "web:preview": "cd web && npm run preview"
+    "demo": "bash demo.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
+    "@tailwindcss/vite": "^4.1.14",
+    "@vitejs/plugin-react": "^5.0.4",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^6.2.3",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "tailwindcss": "^4.1.14",
     "tsx": "^4.16.0",
     "typescript": "^5.5.0"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }
