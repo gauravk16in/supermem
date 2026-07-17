@@ -7,11 +7,15 @@
   <meta name="description" content="Audit whether developers contradict their own stated opinions over time. Scan GitHub history, surface contradictions, predict PR acceptance." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
-<body>
+<body class="phase1-global">
+
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="spine-line" aria-hidden="true"></div>
 
   <!-- ── Loading Overlay ─────────────────────────────────────────────────── -->
   <div id="loading-overlay" class="hidden" aria-live="polite">
@@ -23,23 +27,24 @@
   </div>
 
   <!-- ── Header ──────────────────────────────────────────────────────────── -->
-  <header>
-    <div class="brand">
-      <div class="brand-icon">⬡</div>
-      <div class="brand-text">
-        <h1>Hypocrisy Auditor</h1>
-        <p class="tagline">Projects have memory. People don't. We built the mirror.</p>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-text">
+          <h1>Hypocrisy Auditor</h1>
+          <p class="tagline">Digital Ledger v1.0.4</p>
+        </div>
       </div>
+      <nav class="site-nav">
+        <button id="tab-audit" class="tab active" type="button">
+          <span class="tab-icon material-symbols-outlined" aria-hidden="true">gavel</span> Audit
+        </button>
+        <button id="tab-align" class="tab" type="button">
+          <span class="tab-icon material-symbols-outlined" aria-hidden="true">balance</span> Vibe Check
+        </button>
+      </nav>
+      <div id="server-status" class="server-status" title="Server connection status"></div>
     </div>
-    <nav>
-      <button id="tab-audit" class="tab active">
-        <span class="tab-icon">◈</span> Audit
-      </button>
-      <button id="tab-align" class="tab">
-        <span class="tab-icon">◎</span> Vibe Check
-      </button>
-    </nav>
-    <div id="server-status" class="server-status" title="Server connection status"></div>
   </header>
 
   <!-- ── Audit Panel ──────────────────────────────────────────────────────── -->
