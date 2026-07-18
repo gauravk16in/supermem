@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build && tsc",
+    "postbuild": "chmod +x dist/cli.js",
     "preview": "vite preview",
     "ingest": "tsx src/cli.ts ingest",
     "audit": "tsx src/cli.ts audit",

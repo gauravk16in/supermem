@@ -13,7 +13,7 @@ const navItems = [
 ];
 
 const externalLinks = [
-  { label: 'GitHub', href: '#' },
+  { label: 'GitHub', href: 'https://github.com/gauravk16in/receipts' },
 ];
 
 export default function Sidebar() {

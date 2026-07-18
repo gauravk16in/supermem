@@ -6,22 +6,13 @@ Receipts helps you check whether a proposed change fits how a repository has evo
 
 It looks through public GitHub issues, pull requests, and maintainer feedback to find similar decisions. Instead of guessing, you see the patterns directly: what was rejected, what constraints keep coming up, and what direction is more likely to fit.
 
+![CLI Snapshot](public/receipts-cli.png)
+
 ---
 
 ## How it works
 
-```
-GitHub Public API → Ingest CLI → Supermemory Local (:6767)
-                                        │
-                   ┌────────────────────┴────────────────────┐
-                   ▼                                          ▼
-          Audit Engine (batch)               Alignment Oracle (query-time)
-          topics → pairs → judge            precedents → judge → verdict
-                   │                                          │
-                   └──────────────────┬───────────────────────┘
-                                      ▼
-                               CLI output / MCP tool
-```
+![Architecture Diagram](public/architecture.png)
 
 **[Supermemory Local](https://supermemory.ai)** is the only stateful component — storage, embeddings, and semantic search. The LLM is confined to one strict-JSON verdict per call. If it's unavailable, deterministic fallbacks take over. The tool cannot die.
 
@@ -32,6 +23,8 @@ GitHub Public API → Ingest CLI → Supermemory Local (:6767)
 **Audit** — scan a GitHub user's public statements over time. Surface contradictions between earlier and later positions, grouped by topic, with a hypocrisy score.
 
 **Vibe Check** — paste a proposed change and a GitHub issue URL. Get a predicted maintainer approval probability based on the repo's past rejection patterns, architectural constraints, and implicit tribal knowledge.
+
+**Prepare Issue** — generate an agent instruction document (`agent_instruct.md`) with explicit requirements, acceptance criteria, and constraints extracted directly from maintainer comments for a specific issue.
 
 ## Setup Requirements
 
@@ -68,8 +61,8 @@ Requirements: Node.js ≥ 18. Docker is optional — falls back to `npx supermem
 # Start Supermemory in a separate terminal
 npx supermemory local
 
-# Install deps and link the CLI
-npm install && npm link
+# Install deps, build, and link the CLI
+npm install && npm run build && npm link
 
 # Ingest the sample dataset
 receipts ingest --file data/sample-events.json --user sample-dev
@@ -90,6 +83,9 @@ receipts ingest <owner>/<repo>
 # Vibe-check a proposal
 receipts check https://github.com/<owner>/<repo>/issues/123 \
   --proposal "Add the foo package and refactor the model layer"
+
+# Prepare an issue for an agent
+receipts prepare-issue <owner>/<repo> <issue-id>
 ```
 
 ---
@@ -145,8 +141,9 @@ src/
 ├── oracle.ts       # Vibe Check mode (query-time)
 ├── mcp-server.ts   # MCP stdio transport
 ├── cli.ts          # ingest / audit / vibe-check commands
-└── server.ts       # API server
-web/                # docs site (React + Tailwind)
+├── server.ts       # API server
+├── App.tsx         # Frontend React App
+└── main.tsx        # Frontend React Entry point
 data/               # sample dataset
 ```
 

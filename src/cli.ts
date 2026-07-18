@@ -36,12 +36,17 @@ const C = {
   bgAccent: '\x1b[48;2;35;30;80m',
 } as const;
 
-const VERSION = '0.1.0';
-
 // ─── Banner ────────────────────────────────────────────────────────────────────
 function showBanner(): void {
   console.log(`
-  ${C.accent}${C.bold}Receipts${C.reset}  ${C.muted}v${VERSION}${C.reset}
+${C.accent}${C.bold}
+  ██████╗ ███████╗ ██████╗███████╗██╗██████╗ ████████╗███████╗
+  ██╔══██╗██╔════╝██╔════╝██╔════╝██║██╔══██╗╚══██╔══╝██╔════╝
+  ██████╔╝█████╗  ██║     █████╗  ██║██████╔╝   ██║   ███████╗
+  ██╔══██╗██╔══╝  ██║     ██╔══╝  ██║██╔═══╝    ██║   ╚════██║
+  ██║  ██║███████╗╚██████╗███████╗██║██║        ██║   ███████║
+  ╚═╝  ╚═╝╚══════╝ ╚═════╝╚══════╝╚═╝╚═╝        ╚═╝   ╚══════╝
+${C.reset}
   ${C.muted}The decision history of your codebase.${C.reset}
 `);
 }
@@ -49,6 +54,7 @@ function showBanner(): void {
 // ─── Interactive menu ──────────────────────────────────────────────────────────
 async function prompt(question: string): Promise<string> {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  rl.on('SIGINT', () => process.exit(0));
   return new Promise((resolve) => {
     rl.question(question, (answer) => { rl.close(); resolve(answer.trim()); });
   });
@@ -71,9 +77,8 @@ async function select(title: string, options: { label: string; hint?: string }[]
 
 // ─── Help ──────────────────────────────────────────────────────────────────────
 function showHelp(): void {
+  showBanner();
   console.log(`
-  ${C.accent}${C.bold}Receipts${C.reset}  ${C.muted}v${VERSION}${C.reset}
-
   ${C.muted}USAGE${C.reset}
     ${C.cyan}receipts${C.reset}                          ${C.muted}interactive mode${C.reset}
     ${C.cyan}receipts audit${C.reset} ${C.ink}<username>${C.reset}         ${C.muted}audit a GitHub user's opinions${C.reset}
@@ -341,6 +346,7 @@ async function cmdCheck(issueUrl: string, proposal?: string): Promise<void> {
     console.log(`\n  ${C.muted}Describe your proposed change${C.reset} ${C.dim}(press Enter twice when done):${C.reset}\n`);
     const lines: string[] = [];
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.on('SIGINT', () => process.exit(0));
     await new Promise<void>((resolve) => {
       rl.on('line', (line) => {
         if (line === '' && lines.length > 0 && lines[lines.length - 1] === '') {
@@ -447,7 +453,9 @@ if (!cmd || cmd === '--help' || cmd === '-h') {
 } else if (cmd === 'audit') {
   await cmdAudit(arg1);
 } else if (cmd === 'check' || cmd === 'vibe-check') {
-  await cmdCheck(arg1, arg2);
+  const proposalFlagIdx = process.argv.indexOf('--proposal');
+  const proposalFromFlag = proposalFlagIdx >= 0 ? process.argv.slice(proposalFlagIdx + 1).join(' ') : undefined;
+  await cmdCheck(arg1, proposalFromFlag ?? arg2);
 } else if (cmd === 'prepare-issue') {
   await cmdPrepareIssue(arg1, arg2);
 } else if (cmd === 'ingest') {

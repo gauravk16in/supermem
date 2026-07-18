@@ -29,24 +29,13 @@ export default function Overview() {
         transition={{ duration: 0.6, delay: 0.1 }}
         className="mb-12 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800/50 bg-zinc-50 dark:bg-[#141414] aspect-video relative"
       >
-        <video 
+        <iframe
           className="w-full h-full object-cover"
-          autoPlay 
-          loop 
-          muted 
-          playsInline
-          poster="https://placehold.co/1920x1080/1a1a1a/333333?text=Video+Placeholder"
-        >
-          {/* Replace with actual source tag when you have a video URL:
-              <source src="your-video.mp4" type="video/mp4" /> 
-          */}
-          Your browser does not support the video tag.
-        </video>
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <p className="text-zinc-500 dark:text-zinc-500 font-medium text-[13px] bg-white/80 dark:bg-black/50 px-4 py-2 rounded-md backdrop-blur-sm">
-            Video Placeholder (Replace with your video)
-          </p>
-        </div>
+          src="https://www.youtube.com/embed/CD3w_dsnz2Y?autoplay=1&mute=1&loop=1&playlist=CD3w_dsnz2Y"
+          title="Receipts Demo"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        ></iframe>
       </motion.div>
     </section>
   );

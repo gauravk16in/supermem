@@ -12,8 +12,12 @@ export default function HowItWorks() {
         viewport={{ once: true, margin: "-100px" }}
         transition={{ duration: 0.5 }}
       >
-        <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 mb-12">How it works</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 mb-8">How it works</h2>
         
+        <div className="mb-12 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800/50 bg-zinc-50 dark:bg-[#141414] p-4 flex justify-center">
+          <img src="/architecture.png" alt="Receipts Architecture" className="max-w-full h-auto rounded-lg shadow-sm" />
+        </div>
+
         <div className="space-y-12">
           <div>
             <h3 className="text-zinc-800 dark:text-zinc-200 font-medium mb-3 text-[13px]">Paste a proposal</h3>
