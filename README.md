@@ -149,6 +149,3 @@ data/               # sample dataset
 
 ---
 
-## Non-goals
-
-No chatbot. No dashboard. No OAuth or private data. No custom embeddings or graph logic — Supermemory owns all of that.
