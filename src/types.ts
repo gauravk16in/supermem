@@ -80,3 +80,47 @@ export interface AuditReport {
   topicsJudged: number;
   cards: { pair: Pair; verdict: AuditVerdict }[];
 }
+
+export interface IssueCommentData {
+  id: number;
+  author: string;
+  body: string;
+  createdAt: string;
+  isMaintainer: boolean;
+}
+
+export interface RepositoryIssue {
+  repository: string;
+  issueId: number;
+  title: string;
+  description: string;
+  labels: string[];
+  assignees: string[];
+  milestone: string;
+  url: string;
+  createdAt: string;
+  state: string;
+  comments: IssueCommentData[];
+  maintainerReplies: IssueCommentData[];
+}
+
+export interface RepositoryGuidelineFile {
+  path: string;
+  content: string;
+}
+
+export interface RepositoryGuidelines {
+  repository: string;
+  files: RepositoryGuidelineFile[];
+  contributionRules: string[];
+  codingConventions: string[];
+  testingRequirements: string[];
+  prRequirements: string[];
+  branchNaming: string[];
+  commitConventions: string[];
+  maintainerInstructions: string[];
+  doNotRules: string[];
+  architecturalConstraints: string[];
+  issueTemplates: string[];
+  prTemplates: string[];
+}

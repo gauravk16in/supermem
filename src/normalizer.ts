@@ -100,7 +100,7 @@ function ghHeaders(): Record<string, string> {
   return h;
 }
 
-async function gh<T>(path: string): Promise<T> {
+export async function gh<T>(path: string): Promise<T> {
   const res = await fetch(`${GH}${path}`, { headers: ghHeaders() });
   if (!res.ok) throw new Error(`GitHub ${path} -> ${res.status}`);
   return res.json() as Promise<T>;
